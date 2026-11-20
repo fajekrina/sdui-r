@@ -163,3 +163,14 @@ Halaman "Smart Insight Detail", warna dan ukuran diperkirakan dari gambar (bisa 
   varian layout template tetap menerima nilai halaman lewat id.
 - Belum: uji visual di browser (hanya unit, DOM jsdom, kontrak service, e2e API, build app); `ScreenBuilder` /
   `ValuesEditor` belum dihapus (deprecated).
+
+## 7. Revisi K6 (2026-11-20, setelah selesai): tidak ada kepemilikan
+
+Pengguna hanya untuk **jejak** (siapa membuat / menerbitkan template dan halaman), **bukan kepemilikan**. Semua
+pengguna melihat semua template dan halaman; app nasabah merender halaman terbit tanpa merchant / kanal / user.
+
+- Kanal dihapus dari Studio (tidak ada pemilih / **+ Kanal**). Semua halaman baru di satu ruang internal `sdui`
+  (tabel `merchant` tetap; tidak ada migrasi), alamat nasabah `/s/<halaman>`.
+- Halaman dan template sebelum perubahan tetap di ruang lamanya (`merchant_demo` …), tampil di tab Konten bertanda
+  *lama*, dan tetap di alamat lama `/s/<ruang>/<halaman>`.
+- Login: nama orang, scope semua ruang. Endpoint `POST merchant` (buat kanal) tidak dipakai lagi oleh Studio.
