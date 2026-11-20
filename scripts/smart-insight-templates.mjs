@@ -1,6 +1,6 @@
 // sdui-r — the four starter templates of the Studio's Konten tab, after the design frames
 // "template V1.jpeg" / "template V2.jpeg" (Smart Insight Detail): V1, V1 + CTA, V2 (a bar chart in
-// the insight card), V2 + CTA. With a CTA the list cards have no chevron and are not tappable.
+// the insight card), V2 + CTA. Three fixed list cards; with a CTA they have no chevron and are not tappable.
 // Sample texts are in [brackets] (the Studio warns while a page still has one).
 //
 //   node scripts/smart-insight-templates.mjs
@@ -46,26 +46,26 @@ const insightCard = (chart) => node('card', 'insightCard', {
   ] : [])
 ])
 
-const listCard = (cta) => node('card', 'listCard', {
+// Three FIXED cards (not a `list`): the template is built natively on Android, iOS and mPaaS, and a
+// page's JSON only fills its values — so the number of components never changes. More cards = a
+// new template. Without a CTA each card is tappable (its own action, set per page in Konten).
+const CARDS = 3
+const listCard = (n, cta) => node('card', `listCard${n}`, {
   alignment: 'fill', spacing: 0, background: '#FFFFFF', borderColor: BORDER, cornerRadius: 12, paddingHorizontal: 16, paddingVertical: 14
 }, [
-  node('hstack', 'listRow', { spacing: 12, alignment: 'center' }, [
-    node('image', 'listIcon', { width: 32, height: 32, cornerRadius: 16, a11yLabel: 'Ikon' }),
-    node('vstack', 'listTexts', { alignment: 'leading', spacing: 4 }, [
-      node('text', 'listTitle', { value: '{{item.title}}', size: 14, weight: 'semibold', color: INK }),
-      node('text', 'listDesc1', { value: '{{item.description1}}', size: 11, color: '#555555' }),
-      node('text', 'listDesc2', { value: '{{item.description2}}', size: 14, weight: 'bold', color: INK })
+  node('hstack', `listRow${n}`, { spacing: 12, alignment: 'center' }, [
+    node('image', `listIcon${n}`, { width: 32, height: 32, cornerRadius: 16, a11yLabel: 'Ikon' }),
+    node('vstack', `listTexts${n}`, { alignment: 'leading', spacing: 4 }, [
+      node('text', `listTitle${n}`, { value: `[List Title ${n}]`, size: 14, weight: 'semibold', color: INK }),
+      node('text', `listDescA${n}`, { value: '[Card Description 1]', size: 11, color: '#555555' }),
+      node('text', `listDescB${n}`, { value: '[Card Description 2]', size: 14, weight: 'bold', color: INK })
     ]),
     ...(cta ? [] : [
-      node('spacer', 'listGap', {}),
-      node('image', 'listChevron', { systemName: 'chevron.right', foreground: INK, a11yLabel: 'Lihat detail' })
+      node('spacer', `listGap${n}`, {}),
+      node('image', `listChevron${n}`, { systemName: 'chevron.right', foreground: INK, a11yLabel: 'Lihat detail' })
     ])
   ])
-], cta ? undefined : { type: 'navigate', screen: '{{item.target}}' })
-
-const ROWS = [1, 2, 3].map((n) => ({
-  title: `[List Title ${n}]`, description1: '[Card Description 1]', description2: '[Card Description 2]', target: ''
-}))
+], cta ? undefined : { type: 'toast', message: 'Atur tujuan kartu ini di tab Konten', level: 'info' })
 
 const feedbackButton = (id, title, symbol, value) => node('button', id, {
   title, systemName: symbol, iconPosition: 'top', iconSize: 26, iconPadding: 12, iconBackground: '#F7F7F7', iconForeground: INK,
@@ -89,7 +89,7 @@ function template(key, title, { chart, cta }) {
     ]),
     node('vstack', 'section', { alignment: 'fill', spacing: 12, paddingHorizontal: 20, paddingVertical: 20 }, [
       node('text', 'sectionTitle', { value: '[Section Title]', size: 15, weight: 'bold', color: INK }),
-      node('list', 'listCards', { items: ROWS, as: 'item', spacing: 12 }, [listCard(cta)])
+      node('vstack', 'listCards', { alignment: 'fill', spacing: 12 }, Array.from({ length: CARDS }, (_, i) => listCard(i + 1, cta)))
     ]),
     node('vstack', 'feedback', { alignment: 'center', spacing: 12, paddingVertical: 16 }, [
       node('text', 'feedbackQuestion', { value: 'Suka dengan insight ini?', size: 12, color: '#333333' }),

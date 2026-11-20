@@ -260,37 +260,17 @@
               }
             },
             {
-              "type": "list",
+              "type": "vstack",
               "id": "listCards",
               "order": 1,
               "props": {
-                "items": [
-                  {
-                    "title": "[List Title 1]",
-                    "description1": "[Card Description 1]",
-                    "description2": "[Card Description 2]",
-                    "target": ""
-                  },
-                  {
-                    "title": "[List Title 2]",
-                    "description1": "[Card Description 1]",
-                    "description2": "[Card Description 2]",
-                    "target": ""
-                  },
-                  {
-                    "title": "[List Title 3]",
-                    "description1": "[Card Description 1]",
-                    "description2": "[Card Description 2]",
-                    "target": ""
-                  }
-                ],
-                "as": "item",
+                "alignment": "fill",
                 "spacing": 12
               },
               "children": [
                 {
                   "type": "card",
-                  "id": "listCard",
+                  "id": "listCard1",
                   "order": 0,
                   "props": {
                     "alignment": "fill",
@@ -304,7 +284,7 @@
                   "children": [
                     {
                       "type": "hstack",
-                      "id": "listRow",
+                      "id": "listRow1",
                       "order": 0,
                       "props": {
                         "spacing": 12,
@@ -313,7 +293,7 @@
                       "children": [
                         {
                           "type": "image",
-                          "id": "listIcon",
+                          "id": "listIcon1",
                           "order": 0,
                           "props": {
                             "width": 32,
@@ -324,7 +304,7 @@
                         },
                         {
                           "type": "vstack",
-                          "id": "listTexts",
+                          "id": "listTexts1",
                           "order": 1,
                           "props": {
                             "alignment": "leading",
@@ -333,10 +313,10 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "listTitle",
+                              "id": "listTitle1",
                               "order": 0,
                               "props": {
-                                "value": "{{item.title}}",
+                                "value": "[List Title 1]",
                                 "size": 14,
                                 "weight": "semibold",
                                 "color": "#1A1A1A"
@@ -344,20 +324,20 @@
                             },
                             {
                               "type": "text",
-                              "id": "listDesc1",
+                              "id": "listDescA1",
                               "order": 1,
                               "props": {
-                                "value": "{{item.description1}}",
+                                "value": "[Card Description 1]",
                                 "size": 11,
                                 "color": "#555555"
                               }
                             },
                             {
                               "type": "text",
-                              "id": "listDesc2",
+                              "id": "listDescB1",
                               "order": 2,
                               "props": {
-                                "value": "{{item.description2}}",
+                                "value": "[Card Description 2]",
                                 "size": 14,
                                 "weight": "bold",
                                 "color": "#1A1A1A"
@@ -367,13 +347,13 @@
                         },
                         {
                           "type": "spacer",
-                          "id": "listGap",
+                          "id": "listGap1",
                           "order": 2,
                           "props": {}
                         },
                         {
                           "type": "image",
-                          "id": "listChevron",
+                          "id": "listChevron1",
                           "order": 3,
                           "props": {
                             "systemName": "chevron.right",
@@ -385,8 +365,213 @@
                     }
                   ],
                   "action": {
-                    "type": "navigate",
-                    "screen": "{{item.target}}"
+                    "type": "toast",
+                    "message": "Atur tujuan kartu ini di tab Konten",
+                    "level": "info"
+                  }
+                },
+                {
+                  "type": "card",
+                  "id": "listCard2",
+                  "order": 1,
+                  "props": {
+                    "alignment": "fill",
+                    "spacing": 0,
+                    "background": "#FFFFFF",
+                    "borderColor": "#E3E3E3",
+                    "cornerRadius": 12,
+                    "paddingHorizontal": 16,
+                    "paddingVertical": 14
+                  },
+                  "children": [
+                    {
+                      "type": "hstack",
+                      "id": "listRow2",
+                      "order": 0,
+                      "props": {
+                        "spacing": 12,
+                        "alignment": "center"
+                      },
+                      "children": [
+                        {
+                          "type": "image",
+                          "id": "listIcon2",
+                          "order": 0,
+                          "props": {
+                            "width": 32,
+                            "height": 32,
+                            "cornerRadius": 16,
+                            "a11yLabel": "Ikon"
+                          }
+                        },
+                        {
+                          "type": "vstack",
+                          "id": "listTexts2",
+                          "order": 1,
+                          "props": {
+                            "alignment": "leading",
+                            "spacing": 4
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "listTitle2",
+                              "order": 0,
+                              "props": {
+                                "value": "[List Title 2]",
+                                "size": 14,
+                                "weight": "semibold",
+                                "color": "#1A1A1A"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "listDescA2",
+                              "order": 1,
+                              "props": {
+                                "value": "[Card Description 1]",
+                                "size": 11,
+                                "color": "#555555"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "listDescB2",
+                              "order": 2,
+                              "props": {
+                                "value": "[Card Description 2]",
+                                "size": 14,
+                                "weight": "bold",
+                                "color": "#1A1A1A"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "spacer",
+                          "id": "listGap2",
+                          "order": 2,
+                          "props": {}
+                        },
+                        {
+                          "type": "image",
+                          "id": "listChevron2",
+                          "order": 3,
+                          "props": {
+                            "systemName": "chevron.right",
+                            "foreground": "#1A1A1A",
+                            "a11yLabel": "Lihat detail"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "action": {
+                    "type": "toast",
+                    "message": "Atur tujuan kartu ini di tab Konten",
+                    "level": "info"
+                  }
+                },
+                {
+                  "type": "card",
+                  "id": "listCard3",
+                  "order": 2,
+                  "props": {
+                    "alignment": "fill",
+                    "spacing": 0,
+                    "background": "#FFFFFF",
+                    "borderColor": "#E3E3E3",
+                    "cornerRadius": 12,
+                    "paddingHorizontal": 16,
+                    "paddingVertical": 14
+                  },
+                  "children": [
+                    {
+                      "type": "hstack",
+                      "id": "listRow3",
+                      "order": 0,
+                      "props": {
+                        "spacing": 12,
+                        "alignment": "center"
+                      },
+                      "children": [
+                        {
+                          "type": "image",
+                          "id": "listIcon3",
+                          "order": 0,
+                          "props": {
+                            "width": 32,
+                            "height": 32,
+                            "cornerRadius": 16,
+                            "a11yLabel": "Ikon"
+                          }
+                        },
+                        {
+                          "type": "vstack",
+                          "id": "listTexts3",
+                          "order": 1,
+                          "props": {
+                            "alignment": "leading",
+                            "spacing": 4
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "listTitle3",
+                              "order": 0,
+                              "props": {
+                                "value": "[List Title 3]",
+                                "size": 14,
+                                "weight": "semibold",
+                                "color": "#1A1A1A"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "listDescA3",
+                              "order": 1,
+                              "props": {
+                                "value": "[Card Description 1]",
+                                "size": 11,
+                                "color": "#555555"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "id": "listDescB3",
+                              "order": 2,
+                              "props": {
+                                "value": "[Card Description 2]",
+                                "size": 14,
+                                "weight": "bold",
+                                "color": "#1A1A1A"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "type": "spacer",
+                          "id": "listGap3",
+                          "order": 2,
+                          "props": {}
+                        },
+                        {
+                          "type": "image",
+                          "id": "listChevron3",
+                          "order": 3,
+                          "props": {
+                            "systemName": "chevron.right",
+                            "foreground": "#1A1A1A",
+                            "a11yLabel": "Lihat detail"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "action": {
+                    "type": "toast",
+                    "message": "Atur tujuan kartu ini di tab Konten",
+                    "level": "info"
                   }
                 }
               ]

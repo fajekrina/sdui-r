@@ -174,3 +174,12 @@ pengguna melihat semua template dan halaman; app nasabah merender halaman terbit
 - Halaman dan template sebelum perubahan tetap di ruang lamanya (`merchant_demo` …), tampil di tab Konten bertanda
   *lama*, dan tetap di alamat lama `/s/<ruang>/<halaman>`.
 - Login: nama orang, scope semua ruang. Endpoint `POST merchant` (buat kanal) tidak dipakai lagi oleh Studio.
+
+## 8. Revisi K4 (2026-11-20): card tetap, bukan `list`
+
+Template juga diimplementasikan **native** di Android, iOS dan mPaaS (setiap halaman native); JSON hanya mengisi
+nilai template yang sudah ada di ketiganya. Jumlah komponen karenanya tidak boleh dinamis: template Smart Insight
+memakai **3 card tetap** (`listCard1..3`, isi `[List Title n]`, `[Card Description 1/2]`); jumlah card lain =
+template baru. Tanpa CTA, tiap card punya action sendiri (default toast "atur di tab Konten"; tujuan diatur per
+halaman). Versi baru keempat template diterbitkan di DB dev (V1 v2, V1Cta v2, V2 v4, V2Cta v2). Fitur `list`
+dinamis dan target `{{item.*}}` tetap ada di spec / web, tetapi tidak dipakai template ini.
