@@ -239,7 +239,9 @@ export function mountScreenBuilder(target: HTMLElement, options: ScreenBuilderOp
   toggle.setAttribute('aria-label', 'Show or hide the values JSON')
   const issues = el('div', { class: 'issues' })
   const changesEl = el('div', { class: 'changes', 'aria-label': 'Changes against the active release' })
-  const jsonPanel = el('div', { class: 'json' }, el('div', { class: 'hd' }, toggle, el('span', {}, 'Values JSON (2-way)'), badge), jsonBody, issues, changesEl)
+  // collapsed: the warnings and changes fold away too; their count stays in the header
+  const foldedCount = el('span', { class: 'folded' })
+  const jsonPanel = el('div', { class: 'json' }, el('div', { class: 'hd' }, toggle, el('span', {}, 'Values JSON (2-way)'), badge, foldedCount), jsonBody, issues, changesEl)
   root.append(jsonPanel)
   const placeBand = () => {
     const range = findValueJsonRange(jsonText.value, editor.selection)
@@ -481,6 +483,10 @@ export function mountScreenBuilder(target: HTMLElement, options: ScreenBuilderOp
     const problems = template ? editor.issues().map((i) => i.message) : []
     issues.replaceChildren(...[message, ...problems].filter(Boolean).map((m) => el('div', {}, `⚠ ${m}`)),
       ...clipped.map((w) => el('div', { class: 'warn' }, `⚠ ${w}`)))
+    issues.hidden = !jsonOpen
+    const warned = issues.childElementCount
+    foldedCount.textContent = !jsonOpen && warned ? `⚠ ${warned}` : ''
+    foldedCount.title = !jsonOpen && warned ? `${warned} warning${warned === 1 ? '' : 's'} (expand to see)` : ''
     paintChanges(opts.baseline === undefined || !editor.template ? undefined : changesAgainst(opts.baseline))
     if (values) opts.onChange?.(values)
   }
@@ -499,7 +505,7 @@ export function mountScreenBuilder(target: HTMLElement, options: ScreenBuilderOp
   }
 
   const paintChanges = (changes: ScreenChange[] | undefined) => {
-    changesEl.hidden = changes === undefined
+    changesEl.hidden = changes === undefined || !jsonOpen
     if (!changes) return
     const show = (v: unknown) => { const s = v === undefined ? '∅' : JSON.stringify(v); return s.length > 40 ? `${s.slice(0, 39)}…` : s }
     changesEl.replaceChildren(

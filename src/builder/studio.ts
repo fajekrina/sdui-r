@@ -536,7 +536,9 @@ export function mountStudio(target: HTMLElement, options: StudioOptions = {}): M
   const issues = el('div', { class: 'issues' })
   // review: what the draft changes against the baseline (active release)
   const changesEl = el('div', { class: 'changes', 'aria-label': 'Changes against the active release' })
-  const jsonPanel = el('div', { class: 'json' }, el('div', { class: 'hd' }, toggle, el('span', {}, 'JSON (2-way)'), badge), jsonBody, issues, changesEl)
+  // collapsed: the warnings and changes fold away too; their count stays in the header
+  const foldedCount = el('span', { class: 'folded' })
+  const jsonPanel = el('div', { class: 'json' }, el('div', { class: 'hd' }, toggle, el('span', {}, 'JSON (2-way)'), badge, foldedCount), jsonBody, issues, changesEl)
   root.append(jsonPanel)
   let editTimer: ReturnType<typeof setTimeout> | undefined
   jsonText.addEventListener('input', () => {
@@ -1198,13 +1200,17 @@ export function mountStudio(target: HTMLElement, options: StudioOptions = {}): M
       // a page: sample texts of the template still in it ([Insight Title]) — published as they are
       ...(pageMode ? placeholders(doc.root) : []).map((w) => el('div', { class: 'warn' }, `⚠ ${w}: still the template's sample text`))
     )
+    issues.hidden = !jsonOpen
+    const warned = issues.childElementCount
+    foldedCount.textContent = !jsonOpen && warned ? `⚠ ${warned}` : ''
+    foldedCount.title = !jsonOpen && warned ? `${warned} warning${warned === 1 ? '' : 's'} (expand to see)` : ''
     const payload = templateMode ? doc.templateDocument().toJSON() : doc.payload().toJSON()
     paintChanges(opts.baseline === undefined ? undefined : diff(asScreenJSON(opts.baseline), asScreenJSON(payload)))
     options.onChange?.(payload)
   }
 
   const paintChanges = (changes: ScreenChange[] | undefined) => {
-    changesEl.hidden = changes === undefined
+    changesEl.hidden = changes === undefined || !jsonOpen
     if (!changes) return
     const show = (v: unknown) => { const s = v === undefined ? '∅' : JSON.stringify(v); return s.length > 40 ? `${s.slice(0, 39)}…` : s }
     changesEl.replaceChildren(

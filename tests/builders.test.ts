@@ -323,8 +323,11 @@ describe('mountScreenBuilder', () => {
     toggle.click()
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(host.querySelector<HTMLElement>('.json .body')!.style.display).toBe('none')
+    expect(host.querySelector<HTMLElement>('.json .issues')!.hidden).toBe(true)     // warnings fold too
+    expect(host.querySelector<HTMLElement>('.json .changes')!.hidden).toBe(true)
     toggle.click()
     expect(host.querySelector<HTMLElement>('.json .body')!.style.display).toBe('block')
+    expect(host.querySelector<HTMLElement>('.json .issues')!.hidden).toBe(false)
     builder.destroy()
   })
 
