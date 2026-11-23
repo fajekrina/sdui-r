@@ -77,16 +77,15 @@ const feedbackButton = (id, title, symbol, value) => node('button', id, {
 function template(key, title, { chart, cta }) {
   order = 0
   const root = node('vstack', 'root', { alignment: 'fill', spacing: 0, background: '#FFFFFF' }, [
-    node('vstack', 'top', { alignment: 'fill', spacing: -96 }, [
-      node('vstack', 'hero', { alignment: 'fill', spacing: 8, background: TEAL }, [
-        header(),
-        node('vstack', 'illustrationBox', { alignment: 'fill', spacing: 0, paddingHorizontal: 48 }, [
-          node('image', 'illustration', { height: 140, contentMode: 'fit', a11yLabel: 'Ilustrasi' })
-        ]),
-        node('spacer', 'heroTail', { height: 96 })
-      ]),
-      node('vstack', 'cardBox', { alignment: 'fill', spacing: 0, paddingHorizontal: 20 }, [insightCard(chart)])
+    // spec 2.7 — the card sits right below the illustration and over the hero; the hero's
+    // background grows behind it by `overlap` (its corners stay square, as in the frames)
+    node('vstack', 'hero', { alignment: 'fill', spacing: 8, background: TEAL }, [
+      header(),
+      node('vstack', 'illustrationBox', { alignment: 'fill', spacing: 0, paddingHorizontal: 48 }, [
+        node('image', 'illustration', { height: 140, contentMode: 'fit', a11yLabel: 'Ilustrasi' })
+      ])
     ]),
+    node('vstack', 'cardBox', { alignment: 'fill', spacing: 0, paddingHorizontal: 20, overlap: 96 }, [insightCard(chart)]),
     node('vstack', 'section', { alignment: 'fill', spacing: 12, paddingHorizontal: 20, paddingVertical: 20 }, [
       node('text', 'sectionTitle', { value: '[Section Title]', size: 15, weight: 'bold', color: INK }),
       node('vstack', 'listCards', { alignment: 'fill', spacing: 12 }, Array.from({ length: CARDS }, (_, i) => listCard(i + 1, cta)))
@@ -105,7 +104,7 @@ function template(key, title, { chart, cta }) {
         undefined, { type: 'toast', message: 'Atur tujuan tombol ini di tab Konten', level: 'info' })
     ])] : [])
   ])
-  return { schemaVersion: '2.6', template: { key, version: 1, title, state: { feedback: {} }, root: { ...root, order: 0 } } }
+  return { schemaVersion: '2.7', template: { key, version: 1, title, state: { feedback: {} }, root: { ...root, order: 0 } } }
 }
 
 const TEMPLATES = [
