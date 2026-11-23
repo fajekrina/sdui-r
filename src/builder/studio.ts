@@ -8,6 +8,7 @@ import {
 } from '../core'
 import { mount, renderNodeDOM, type MountedScreen } from '../vanilla'
 import { REQUEST_VALUES, conditionEditor, describeCondition, requestNames, simulatedState, stateNames, stateValues, stateWarnings } from './state-editor'
+import { layoutWarnings } from './layout-warnings'
 import { EditorDocument } from './document'
 import { ancestorsOf, find, flatten, flattenVisible, isGeneratedId, ordersOf, outlineLabel } from './tree'
 import { ACTION_USES, actionUseOf, actionWarnings, describeComponent } from './describe'
@@ -133,10 +134,14 @@ type RawAction = Record<string, unknown>
 export const COLORS = ['', 'primary', 'onPrimary', 'secondary', 'surface', 'onSurface', 'background', 'muted', 'border', 'success', 'warning', 'danger']
 // spec 2.2: paddingHorizontal / paddingVertical, borderColor / borderWidth, shadow, pin
 export const SHARED: Array<[string, FieldKind]> = [['padding', 'number'], ['paddingHorizontal', 'number'], ['paddingVertical', 'number'],
-  ['background', 'color'], ['cornerRadius', 'number'], ['foreground', 'color'], ['borderColor', 'color'], ['borderWidth', 'number'],
+  ['background', 'color'], ['cornerRadius', 'number'],
+  // spec 2.7: one radius per corner (folded under cornerRadius), and `overlap` (a vstack child only)
+  ['cornerRadiusTopLeading', 'number'], ['cornerRadiusTopTrailing', 'number'], ['cornerRadiusBottomLeading', 'number'], ['cornerRadiusBottomTrailing', 'number'],
+  ['overlap', 'number'], ['foreground', 'color'], ['borderColor', 'color'], ['borderWidth', 'number'],
   ['shadow', ['', 'small', 'medium', 'top']], ['pin', ['', 'top', 'bottom']], ['a11yLabel', 'text'], ['a11yId', 'text'],
   // spec 2.3: shown only while a condition holds, and how it appears / disappears
   ['visibleWhen', 'condition'], ['transition', 'transition']]
+const CORNER_KEYS = ['cornerRadiusTopLeading', 'cornerRadiusTopTrailing', 'cornerRadiusBottomLeading', 'cornerRadiusBottomTrailing']
 export const FIELDS: Record<string, Array<[string, FieldKind]>> = {
   // spec 2.1: align, markup (**bold** / *italic* in the value); a text always shows in full
   // spec 2.3: font (a name from the app's list), transform, letterSpacing, lineHeight
@@ -200,7 +205,7 @@ const GROUP: Record<string, FieldGroup> = {
   items: 'Data', as: 'Data', data: 'Data', labels: 'Data', keyKey: 'Data', labelKey: 'Data', valueKey: 'Data', min: 'Data', max: 'Data',
   keyboard: 'Field', required: 'Field', minLength: 'Field', maxLength: 'Field', pattern: 'Field', secure: 'Field', rows: 'Field',
   spacing: 'Layout', alignment: 'Layout', width: 'Layout', height: 'Layout', maxHeight: 'Layout', columns: 'Layout', rowHeight: 'Layout', axis: 'Layout',
-  padding: 'Layout', paddingHorizontal: 'Layout', paddingVertical: 'Layout', pin: 'Layout', contentMode: 'Layout', iconPosition: 'Layout', iconPadding: 'Layout',
+  padding: 'Layout', paddingHorizontal: 'Layout', paddingVertical: 'Layout', pin: 'Layout', overlap: 'Layout', contentMode: 'Layout', iconPosition: 'Layout', iconPadding: 'Layout',
   group: 'Choice', toggle: 'Choice', selectState: 'Choice', initialSelection: 'Choice', selectedColor: 'Choice', tip: 'Choice', selectedBackground: 'Choice', selectedForeground: 'Choice', selectedIconBackground: 'Choice', selectedIconForeground: 'Choice',
   a11yLabel: 'Accessibility', a11yId: 'Accessibility',
   visibleWhen: 'State', disabledWhen: 'State', maskedWhen: 'State', transition: 'State'
@@ -769,7 +774,9 @@ export function mountStudio(target: HTMLElement, options: StudioOptions = {}): M
     // a chart shows only what its kind reads; values its kind ignores are listed, never dropped silently
     const chartKind = node.type === 'chart' ? node.string('kind') || 'bar' : undefined
     const unused = chartKind ? (FIELDS.chart ?? []).map(([k]) => k).filter((k) => !chartReads(chartKind, k) && props[k] !== undefined) : []
-    const fields = [...(FIELDS[node.type] ?? []), ...SHARED].filter(([k]) => !chartKind || chartReads(chartKind, k))
+    // spec 2.7 — `overlap` only means something on a vstack child (kept, and warned about, elsewhere)
+    const inVstack = flatten(doc.root).find(([n]) => n.children.some((c) => c.id === id))?.[0].type === 'vstack'
+    const fields = [...(FIELDS[node.type] ?? []), ...SHARED].filter(([k]) => (!chartKind || chartReads(chartKind, k)) && (k !== 'overlap' || inVstack || props.overlap !== undefined))
     // a page: the template's value of each prop, to mark (and take back) what the page sets differently
     const base = pageMode ? baseNodes().get(id) : undefined
     const marked = (key: string, box: HTMLElement): HTMLElement => {
@@ -912,9 +919,21 @@ export function mountStudio(target: HTMLElement, options: StudioOptions = {}): M
     const STATE_ORDER = ['visibleWhen', 'transition', 'disabledWhen', 'maskedWhen']
     const isState = ([key]: [string, FieldKind]) => groupOf(node.type, key) === 'State'
     const ordered = [...fields.filter((f) => !isState(f)), ...fields.filter(isState).sort((a, b) => STATE_ORDER.indexOf(a[0]) - STATE_ORDER.indexOf(b[0]))]
+    const corners: HTMLElement[] = []
     for (const [key, kind] of ordered) {
+      if (key.startsWith('cornerRadius') && key !== 'cornerRadius') { corners.push(control(key, kind)); continue }
       const g = groupOf(node.type, key)
       groups.set(g, [...(groups.get(g) ?? []), control(key, kind)])
+    }
+    // spec 2.7 — the four corners, 2×2 under cornerRadius; folded while none is set
+    if (corners.length) {
+      const set = CORNER_KEYS.some((k) => props[k] !== undefined)
+      const box = el('details', set ? { class: 'corners', open: '' } : { class: 'corners' },
+        el('summary', {}, 'corners (each overrides cornerRadius)'), el('div', { class: 'grid2' }, ...corners))
+      const style = groups.get('Style') ?? []
+      const at = style.findIndex((c) => c.querySelector('[aria-label="cornerRadius"]') !== null || c.textContent?.startsWith('cornerRadius'))
+      style.splice(at < 0 ? style.length : at + 1, 0, box)
+      groups.set('Style', style)
     }
     const section = (name: string, ...body: Node[]) => {
       const box = el('details', foldedGroups.has(name) ? { class: 'grp' } : { class: 'grp', open: '' }, el('summary', {}, name), ...body) as HTMLDetailsElement
@@ -1196,6 +1215,8 @@ export function mountStudio(target: HTMLElement, options: StudioOptions = {}): M
         .map((w) => el('div', { class: 'warn' }, `⚠ ${w}`)),
       // spec 2.3 — conditions no button can change, states nothing writes, …
       ...stateWarnings(doc.root, doc.state).map((w) => el('div', { class: 'warn' }, `⚠ ${w}`)),
+      // spec 2.7 — an overlap the client ignores
+      ...layoutWarnings(doc.root).map((w) => el('div', { class: 'warn' }, `⚠ ${w}`)),
       ...doc.importWarnings.map((w) => el('div', { class: 'warn' }, `↳ ${w}`)),
       // a page: sample texts of the template still in it ([Insight Title]) — published as they are
       ...(pageMode ? placeholders(doc.root) : []).map((w) => el('div', { class: 'warn' }, `⚠ ${w}: still the template's sample text`))

@@ -74,6 +74,9 @@ export const STUDIO_CSS = `
 .sdui-studio .json .hd .btn{height:22px;padding:0 7px;background:transparent;border-color:#334155;color:#e2e8f0}
 .sdui-studio .json textarea{position:absolute;inset:0;width:100%;height:100%;background:transparent;color:#e2e8f0;border:0;padding:8px;font:12px/18px ui-monospace,monospace;white-space:pre;overflow:auto;resize:none;outline:none}
 .sdui-studio .json .band{position:absolute;left:0;right:0;background:rgba(96,165,250,.16);border-left:3px solid #60a5fa;pointer-events:none}
+.sdui-studio .insp details.corners{margin:2px 0 6px}
+.sdui-studio .insp details.corners summary{font-size:11px;color:#64748b;cursor:pointer}
+.sdui-studio .insp .grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
 .sdui-studio .json .folded{font-size:11px;color:#fca5a5}
 .sdui-studio .issues[hidden],.sdui-studio .changes[hidden]{display:none}
 .sdui-studio .issues{padding:4px 8px;font-size:12px;color:#fca5a5;background:#1e293b}
