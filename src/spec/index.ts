@@ -3,7 +3,7 @@
 // gracefully); a different MAJOR is rejected.
 
 /// The spec version this engine writes and fully understands.
-export const SPEC_VERSION = '2.6'
+export const SPEC_VERSION = '2.7'
 
 /// The only accepted MAJOR.
 export const SUPPORTED_MAJOR = 2
@@ -13,6 +13,9 @@ export const V1_COMPONENTS = ['text', 'image', 'vstack', 'hstack', 'zstack', 'bu
 export const V11_COMPONENTS = ['spacer', 'divider', 'grid', 'scroll', 'list', 'form', 'textField', 'textArea', 'picker'] as const
 /// sdui-r 2.0 additions.
 export const V20_COMPONENTS = ['chart'] as const
+/// sdui-r 2.7 additions (props only): per-corner radii `cornerRadiusTopLeading` / `TopTrailing` /
+/// `BottomLeading` / `BottomTrailing` (each overrides `cornerRadius` on its corner), and `overlap` on a
+/// vstack child (it moves up over the previous visible sibling, whose background grows to stay behind).
 /// sdui-r 2.6: a value set (a page) may override EVERY prop of a template component and its
 /// `action` — the template decides only which components there are (`type`, `id`,
 /// `children`, `order`). A value set below 2.6 still holds content props only.

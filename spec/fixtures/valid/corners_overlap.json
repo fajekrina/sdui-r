@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "2.7",
+  "screen": {
+    "key": "cornersOverlap",
+    "root": {
+      "type": "vstack",
+      "id": "root",
+      "props": { "alignment": "fill", "spacing": 0 },
+      "children": [
+        {
+          "type": "vstack",
+          "id": "hero",
+          "props": { "alignment": "fill", "background": "#C2EFEB", "paddingVertical": 24, "cornerRadiusBottomLeading": 24, "cornerRadiusBottomTrailing": 24 },
+          "children": [
+            { "type": "image", "id": "illustration", "props": { "height": 140, "contentMode": "fit", "a11yLabel": "Ilustrasi" } }
+          ]
+        },
+        {
+          "type": "vstack",
+          "id": "cardBox",
+          "props": { "alignment": "fill", "paddingHorizontal": 20, "overlap": 96 },
+          "children": [
+            {
+              "type": "card",
+              "id": "insightCard",
+              "props": { "background": "#FFFFFF", "cornerRadius": 16, "cornerRadiusTopLeading": 4 },
+              "children": [ { "type": "text", "id": "title", "props": { "value": "Insight", "weight": "bold" } } ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

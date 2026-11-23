@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/fajekrina/sdui-r/main/spec/sdui.schema.json",
-  "title": "SDUI-R Payload (v2.5)",
-  "description": "Authoritative STRUCTURAL schema for @fajekrina/sdui-r. sdui-r (v2.0) splits a screen into a TEMPLATE (structure + behavior; every node has an id and an order; reusable across screens and merchants) and a VALUE SET (content per template component, per merchant screen), signed and delivered separately and composed by the client. A resolved screen payload (what the client composes) is still accepted for previews and tests. Derived from @fajekrina/sdui v1.1 and murti.schema.json v1 (Apache-2.0, see NOTICE). Tree depth, total node count, action-chain depth, load-request count, id uniqueness, order uniqueness among siblings, value ids existing in the template, and semantic resolution are enforced by the client validator — see spec/README.md. v2.3 adds screen state (`state`) and the state-bound node props `visibleWhen`, `disabledWhen`, `maskedWhen`, `transition` and `toggle` (#/$defs/nodeProps): the schema (CI + backend) is strict about their shape; a client that meets one it cannot evaluate falls back per prop instead of rejecting the screen. v2.4 adds the interactive chart: `selectState`, `initialSelection`, `selectedColor` and `tip` on a bar chart. v2.5: the same four props work on every chart kind (line / area mark the point, pie / donut pull the slice out).",
+  "title": "SDUI-R Payload (v2.7)",
+  "description": "Authoritative STRUCTURAL schema for @fajekrina/sdui-r. sdui-r (v2.0) splits a screen into a TEMPLATE (structure + behavior; every node has an id and an order; reusable across screens and merchants) and a VALUE SET (content per template component, per merchant screen), signed and delivered separately and composed by the client. A resolved screen payload (what the client composes) is still accepted for previews and tests. Derived from @fajekrina/sdui v1.1 and murti.schema.json v1 (Apache-2.0, see NOTICE). Tree depth, total node count, action-chain depth, load-request count, id uniqueness, order uniqueness among siblings, value ids existing in the template, and semantic resolution are enforced by the client validator — see spec/README.md. v2.3 adds screen state (`state`) and the state-bound node props `visibleWhen`, `disabledWhen`, `maskedWhen`, `transition` and `toggle` (#/$defs/nodeProps): the schema (CI + backend) is strict about their shape; a client that meets one it cannot evaluate falls back per prop instead of rejecting the screen. v2.4 adds the interactive chart: `selectState`, `initialSelection`, `selectedColor` and `tip` on a bar chart. v2.7 adds per-corner radii (`cornerRadiusTopLeading` …) and `overlap` on a vstack child. v2.5: the same four props work on every chart kind (line / area mark the point, pie / donut pull the slice out).",
   "oneOf": [
     {
       "$ref": "#/$defs/envelope"
@@ -496,6 +496,36 @@
           "type": "string",
           "maxLength": 4096,
           "description": "v2.4 / v2.5 — chart: a tip at the picked item (above a bar or point, outside a slice). {{item.<field>}} reads the picked item; other {{tokens}} the screen data; **bold** / *italic* and line breaks apply."
+        },
+        "cornerRadiusTopLeading": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "v2.7 — every component: the top-leading corner radius (px); overrides cornerRadius for that corner. Leading/trailing follow the text direction."
+        },
+        "cornerRadiusTopTrailing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "v2.7 — every component: the top-trailing corner radius (px); overrides cornerRadius for that corner. Leading/trailing follow the text direction."
+        },
+        "cornerRadiusBottomLeading": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "v2.7 — every component: the bottom-leading corner radius (px); overrides cornerRadius for that corner. Leading/trailing follow the text direction."
+        },
+        "cornerRadiusBottomTrailing": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "v2.7 — every component: the bottom-trailing corner radius (px); overrides cornerRadius for that corner. Leading/trailing follow the text direction."
+        },
+        "overlap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "v2.7 — a direct child of a vstack: it moves up this many px over the previous visible sibling, whose background grows by the same amount to stay behind it. Ignored on a first child, under a negative vstack spacing, with pin, or outside a vstack."
         },
         "legendPosition": {
           "enum": [

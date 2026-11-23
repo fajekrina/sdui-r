@@ -55,7 +55,7 @@ describe('page helpers (builder)', () => {
     doc.setAction('cta', undefined)
     doc.setProp('headline', 'color', '#0F766E')
     const out = splitPage(doc.templateDocument(), promo, 'p')
-    expect(out.schemaVersion).toBe('2.6')
+    expect(out.schemaVersion).toBe('2.7')
     expect(out.toJSON().values.components).toEqual({
       headline: { props: { value: 'Halo', color: '#0F766E' } },
       cta: { props: { variant: 'primary' } },

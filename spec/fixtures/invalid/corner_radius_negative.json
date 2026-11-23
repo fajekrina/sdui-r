@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "2.7",
+  "screen": {
+    "key": "s",
+    "root": { "type": "vstack", "props": { "cornerRadiusTopLeading": -8 }, "children": [] }
+  }
+}

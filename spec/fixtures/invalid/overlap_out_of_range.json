@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "2.7",
+  "screen": {
+    "key": "s",
+    "root": {
+      "type": "vstack",
+      "props": { "spacing": 0 },
+      "children": [
+        { "type": "text", "props": { "value": "A" } },
+        { "type": "text", "props": { "value": "B", "overlap": 900 } }
+      ]
+    }
+  }
+}

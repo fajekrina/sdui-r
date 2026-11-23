@@ -1,4 +1,4 @@
-# SDUI-R spec (v2.6)
+# SDUI-R spec (v2.7)
 
 The contract between the backend and `@fajekrina/sdui-r`. The machine-readable source
 of truth is [`sdui.schema.json`](./sdui.schema.json) (JSON Schema Draft 2020-12);
@@ -16,7 +16,8 @@ screen (see the table in [State and transitions (v2.3)](#state-and-transitions-v
 the bar chart interactive and **v2.5** every other chart kind — see
 [Interactive chart (v2.4, v2.5)](#interactive-chart-v24-v25). **v2.6** lets a value set (a page)
 override any prop of a template component and its action — see
-[Content props and page overrides](#content-props-and-page-overrides-v26).
+[Content props and page overrides](#content-props-and-page-overrides-v26). **v2.7** adds per-corner
+radii and a vstack child's `overlap` — see [Corners and overlap (v2.7)](#corners-and-overlap-v27).
 
 ## v2.0 — template + value set
 
@@ -218,6 +219,29 @@ button of the group moves it). It needs no action; when the button has one, it r
 choice and can send it (`"params": { "vote": "{{$selected.feedback}}" }`). The selected button
 renders `aria-pressed="true"`. Symbols added: `arrow.left`, `hand.thumbsup`,
 `hand.thumbsdown`. Every 2.2 prop is template (design), not content.
+
+### Corners and overlap (v2.7)
+
+| Where | Prop | Effect |
+| --- | --- | --- |
+| every component | `cornerRadiusTopLeading`, `cornerRadiusTopTrailing`, `cornerRadiusBottomLeading`, `cornerRadiusBottomTrailing` (px, 0–200) | the radius of one corner; it overrides `cornerRadius` there. A corner set by neither is square. Leading / trailing follow the text direction |
+| a direct child of a `vstack` | `overlap` (px, 0–400) | the child moves up this much over the previous **visible** sibling and is drawn above it; that sibling's bottom padding grows by the same amount, so its background stays behind the child. The vstack `spacing` still separates the two (measured from the sibling's bottom before it grew) |
+
+```
+root (vstack, spacing 0)
+├─ hero    (background teal)      ← its background grows 96 px
+└─ cardBox (overlap: 96)          ← sits 96 px up, over the hero
+```
+
+The child's top edge is always where the sibling's content ends — whatever the image height — and
+the child keeps its own height, so whatever follows moves with it. `overlap` is ignored on a first
+child (or when every sibling before it is hidden), under a negative vstack `spacing` (the 2.2
+overlap), when the child or that sibling is `pin`ned, and outside a vstack. A sibling with a fixed
+`height` grows by the overlap. Natively: SwiftUI `UnevenRoundedRectangle` and `.padding(.top, -overlap)`,
+Compose `RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)` and `Modifier.layout`.
+
+A 2.6 client ignores both: corners set only per corner stay square, and the child sits below its
+sibling instead of over it — nothing is cut off. Both are design props, which a 2.6+ page may override.
 
 ### State and transitions (v2.3)
 
