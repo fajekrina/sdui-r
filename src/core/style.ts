@@ -111,6 +111,10 @@ export function typography(node: SduiNode): Record<string, string> {
   return out
 }
 
+/// spec 2.7 — the per-corner radius props (`cornerRadius<Corner>`) and their logical CSS longhands
+export const CORNERS = ['TopLeading', 'TopTrailing', 'BottomLeading', 'BottomTrailing'] as const
+const CORNER_CSS = ['borderStartStartRadius', 'borderStartEndRadius', 'borderEndStartRadius', 'borderEndEndRadius'] as const
+
 const num = (node: SduiNode, key: string): number | undefined => {
   const v = node.value(key)
   return typeof v === 'number' && Number.isFinite(v) ? v : undefined
@@ -129,7 +133,14 @@ export function sharedStyle(node: SduiNode, defaults: { padding?: number; backgr
   const background = color(node.string('background')) ?? (defaults.background !== undefined ? color(defaults.background) : undefined)
   if (background) style.background = background
   const radius = num(node, 'cornerRadius') ?? defaults.cornerRadius
-  if (radius !== undefined) {
+  // spec 2.7 — one radius per corner (0–200), each overriding `cornerRadius` there; written as
+  // the four logical longhands only (no shorthand beside them), so leading / trailing follow
+  // the text direction
+  const corners = CORNERS.map((c) => { const v = num(node, `cornerRadius${c}`); return v !== undefined && v >= 0 && v <= 200 ? v : undefined })
+  if (corners.some((v) => v !== undefined)) {
+    CORNER_CSS.forEach((k, i) => { style[k] = `${corners[i] ?? radius ?? 0}px` })
+    style.overflow = 'hidden'
+  } else if (radius !== undefined) {
     style.borderRadius = `${radius}px`
     style.overflow = 'hidden'
   }

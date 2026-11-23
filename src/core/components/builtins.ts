@@ -250,8 +250,47 @@ export class VStackComponent implements Component {
       display: 'flex', flexDirection: 'column',
       alignItems: H_ALIGN[node.string('alignment')] ?? 'center', gap: px(Math.max(0, gap)),
       ...bounds(node)
-    }, gap < 0 ? overlapped(ctx.children(node), gap) : ctx.children(node))
+    }, gap < 0 ? overlapped(ctx.children(node), gap) : withOverlap(node, ctx))
   }
+}
+
+/// spec 2.7 — the `overlap` of a vstack child (0–400 px), else 0
+export function overlapOf(node: SduiNode): number {
+  const v = numberProp(node, 'overlap')
+  return v !== undefined && v > 0 && v <= 400 ? v : 0
+}
+
+/// The four sides of a CSS `padding` shorthand (1–4 px values), top · right · bottom · left
+function sides(padding: string | undefined): number[] {
+  const v = (padding ?? '').split(/\s+/).filter(Boolean).map((t) => parseFloat(t) || 0)
+  const [t = 0, r = t, b = t, l = r] = v
+  return [t, r, b, l]
+}
+
+/// spec 2.7 — a vstack's children with `overlap` applied: a child (C) with one moves up over the
+/// previous RENDERED child (P, so a hidden sibling is skipped) and is drawn above it; P's bottom
+/// padding (and a fixed border-box height) grows by as much, so its background stays behind C.
+/// No first child, no `pin` on either.
+function withOverlap(node: SduiNode, ctx: RenderContext): RenderNode[] {
+  const out: { view: RenderNode; node: SduiNode }[] = []
+  node.children.forEach((child, i) => {
+    const view = ctx.child(i, undefined, undefined, 'column').view(child)
+    if (view) out.push({ view, node: child })
+  })
+  for (let i = 1; i < out.length; i++) {
+    const cur = out[i]!
+    const prev = out[i - 1]!
+    const by = overlapOf(cur.node)
+    if (!by || cur.node.string('pin') || prev.node.string('pin')) continue
+    const [t, r, b, l] = sides(prev.view.style.padding)
+    const grown: Record<string, string> = { ...prev.view.style }
+    delete grown.padding
+    Object.assign(grown, { paddingTop: px(t), paddingRight: px(r), paddingBottom: px(b + by), paddingLeft: px(l) })
+    if (grown.boxSizing === 'border-box') for (const k of ['height', 'maxHeight'] as const) if (grown[k]) grown[k] = px(parseFloat(grown[k]!) + by)
+    prev.view = { ...prev.view, style: grown }
+    cur.view = { ...cur.view, style: { position: 'relative', ...cur.view.style, marginTop: px(-by) } }
+  }
+  return out.map((o) => o.view)
 }
 
 export class HStackComponent implements Component {
