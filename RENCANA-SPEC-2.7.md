@@ -1,6 +1,6 @@
 # Rencana spec 2.7 — radius per sudut dan card yang menimpa komponen di atasnya
 
-Status: **K1–K6 disetujui (rekomendasi) 2026-11-23, dikerjakan fase 0–6** · branch `feat/single-admin` · 2026-11-23 · core 30,6 / 32 KB
+Status: **selesai (fase 0–6)** · K1–K6 disetujui (rekomendasi) 2026-11-23 · core 31,0 / 32 KB · branch `feat/single-admin` · 2026-11-23 · core 30,6 / 32 KB
 
 Tujuan:
 
@@ -167,3 +167,16 @@ Template Smart Insight yang dimigrasi tampil "card di bawah hero" di client 2.6.
 - **`overflow: hidden`** pada komponen yang membulat bisa memotong shadow anak. Perilaku ini sama dengan
   `cornerRadius` hari ini, jadi tidak ada regresi.
 - **Core size:** 30,6 / 32 KB. Perkiraan tambahan ±0,3 KB, masih di bawah batas.
+
+## 8. Keputusan saat pengerjaan
+
+- **D1 — migrasi dari rilis aktif, bukan dari fixture.** Di DB dev template Smart Insight sudah di v2–v4 (ada editan
+  setelah seed), jadi versi baru dibuat dengan mengubah struktur rilis aktif (lepas `top`, hapus `heroTail`,
+  `cardBox.overlap` = tinggi spacer lama). Hasil: smartInsightV1 v3, V1Cta v3, V2 v5, V2Cta v3. Halaman
+  `insightKopi`, `promomwoovyjz`, `testPageV1` tetap di versi lama sampai di-update (alur K5 Template/Konten).
+- **D2 — jarak card ke gambar 0.** Dulu `hero.spacing` 8 memberi jarak 8 px di atas spacer; sekarang card menempel
+  tepat di bawah gambar, sesuai frame desain.
+- **D3 — `schemaVersion` bukan isi.** App membandingkan halaman / template tanpa `schemaVersion`, supaya halaman 2.6
+  yang tidak diubah tidak disimpan ulang dan template 2.6 yang tidak diubah tidak dirilis ulang hanya karena 2.7.
+- **D4 — conformance** menambah `padding-bottom`, `margin-top` dan dua sudut logical ke style yang dibandingkan, plus
+  test geometri per engine. CSP di Firefox tidak bisa dijalankan di mesin ini (browser belum terpasang).

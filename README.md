@@ -50,6 +50,9 @@ const engine = createEngine({
   removed or moved, any prop and action changed (marked, with "↺ template"). `mergePage` / `splitPage`
   turn a template + a value set into that tree and back (the value set stores only what differs).
   `onPublish` publishes directly (no review step). The content-only `mountScreenBuilder` is deprecated.
+- **Corners and overlap** (spec 2.7): `cornerRadiusTopLeading` … round single corners; `overlap: N` on a
+  vstack child lays it N px over the sibling before it, whose background grows behind it — a card over a
+  hero with one number, its height still following its content.
 
 - **Spec** — [`spec/sdui.schema.json`](spec/sdui.schema.json): our own contract,
   derived from [murti](https://github.com/iQbalADR/murti) v1 with additive v1.1

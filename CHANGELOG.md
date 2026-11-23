@@ -5,6 +5,27 @@ versi mengikuti Semantic Versioning (0.x: breaking change boleh di minor dengan 
 
 ## [Unreleased]
 
+### Ditambah: spec 2.7 — radius per sudut dan `overlap`
+
+- `SPEC_VERSION` 2.7 (tambahan saja; client 2.6 mengabaikan keduanya tanpa merusak tampilan).
+- **Radius per sudut**: `cornerRadiusTopLeading`, `cornerRadiusTopTrailing`, `cornerRadiusBottomLeading`,
+  `cornerRadiusBottomTrailing` (px, 0–200) di semua komponen; masing-masing menimpa `cornerRadius` di sudutnya, sudut
+  yang tidak diisi siapa pun lancip. Web memakai longhand logical CSS (`border-start-start-radius`, …), jadi
+  leading / trailing mengikuti arah teks.
+- **`overlap`** (px, 0–400) pada anak langsung `vstack`: anak itu naik menimpa anak **tampil** sebelumnya, dan padding
+  bawah anak sebelumnya bertambah sebanyak itu sehingga latarnya tetap di belakang. Diabaikan pada anak pertama, di
+  bawah `spacing` negatif, dengan `pin`, dan di luar vstack. Satu angka menggantikan trik spacer + `spacing` negatif.
+- Studio: empat sudut dilipat di bawah `cornerRadius` (grup Style), `overlap` di grup Layout hanya untuk anak vstack,
+  peringatan `layoutWarnings` untuk overlap yang diabaikan.
+- Template Smart Insight memakai `overlap: 96` (pembungkus `top` dan spacer `heroTail` dihapus); dirilis sebagai versi
+  baru lewat API, halaman yang ada tetap di versi lamanya sampai di-update.
+- Fixture `corners_overlap.json` (+ dua fixture invalid); conformance mengukur posisi card terhadap hero di Chromium dan
+  WebKit.
+
+### Diperbaiki
+
+- Studio: menutup panel JSON juga melipat daftar peringatan dan perubahan (jumlah peringatan tetap terlihat di header).
+
 ### Ditambah: spec 2.6 — halaman boleh menimpa semua prop dan action template
 
 - `SPEC_VERSION` 2.6. Value set (sebuah **halaman**) boleh mengisi **prop apa pun** komponen template, kecuali

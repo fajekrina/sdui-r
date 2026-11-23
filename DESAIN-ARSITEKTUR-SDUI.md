@@ -280,6 +280,12 @@ halaman duplikat memberi lompatan, bukan animasi.
 lain bisa membacanya). Posisi tip dihitung core dari data dalam persen plot — tidak ada pengukuran DOM, sehingga
 Chromium, WebKit, dan native sepakat. Hover web hanyalah pratinjau (`on.hover` / `hoverEnd`), tidak menulis state.
 
+**Spec 2.7 — sudut dan overlap.** Radius per sudut adalah empat prop angka, bukan `corners` + `cornerRadius`:
+client lama mengenal `cornerRadius`, sehingga `corners` yang tidak dikenalnya akan membulatkan keempat sudut;
+dengan prop per sudut, client lama hanya menampilkan sudut lancip. `overlap` dihitung oleh vstack dari view yang
+dirender (anak tersembunyi dilewati): padding bawah anak sebelumnya + `overlap`, `margin-top` negatif pada anak itu.
+Tidak ada pengukuran DOM; pemetaan native: `UnevenRoundedRectangle` / `RoundedCornerShape`, padding + offset.
+
 ### 4.4 Pipeline render
 
 ```mermaid
