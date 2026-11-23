@@ -4,7 +4,7 @@ import { chromium, firefox, webkit, expect, test, type Browser, type BrowserType
 import { readdirSync } from 'node:fs'
 
 const FIXTURES = readdirSync('spec/fixtures/valid').filter((f) => f.endsWith('.json') && f !== 'envelope.json')
-const STYLE_KEYS = ['display', 'flex-direction', 'align-items', 'gap', 'padding-top', 'padding-left', 'font-size', 'font-weight', 'color', 'background-color', 'border-radius']
+const STYLE_KEYS = ['display', 'flex-direction', 'align-items', 'gap', 'padding-top', 'padding-left', 'font-size', 'font-weight', 'color', 'background-color', 'border-radius', 'padding-bottom', 'margin-top', 'border-start-start-radius', 'border-end-end-radius']
 const TOLERANCE_PX = 2
 /// Computed-value spellings that mean the same thing (engines serialize differently).
 const SAME: Record<string, string> = { 'flow-start': 'flex-start', 'flow-end': 'flex-end', start: 'flex-start', end: 'flex-end', normal: 'stretch' }
@@ -69,6 +69,33 @@ for (const fixture of FIXTURES) {
       })
     } finally {
       await Promise.all([c.close(), w.close()])
+    }
+  })
+}
+
+/// spec 2.7 — in a real engine the card sits where the hero's content ends (whatever the image
+/// height), the hero's background reaches 96 px below the card's top, and the hero's bottom
+/// corners are round while its top ones are square.
+for (const name of ['chromium', 'webkit'] as const) {
+  test(`corners_overlap.json: geometry (${name})`, async ({ baseURL }) => {
+    test.skip(!(process.env.CONFORMANCE_PAIR ?? 'chromium,webkit').includes(name), `${name} not in CONFORMANCE_PAIR`)
+    const browser = await ENGINES[name]!.launch()
+    try {
+      const page = await browser.newPage({ viewport: { width: 375, height: 812 } })
+      await page.goto(`${baseURL}/conformance/index.html?fixture=corners_overlap.json`)
+      await page.waitForFunction(() => (window as unknown as { __sduiReady?: boolean }).__sduiReady === true)
+      const g = await page.evaluate(() => {
+        const box = (k: string) => document.querySelector(`[data-sdui-key="${k}"]`)!.getBoundingClientRect()
+        const hero = document.querySelector('[data-sdui-key="hero"]')!
+        const cs = getComputedStyle(hero)
+        return { hero: box('hero'), image: box('illustration'), card: box('cardBox'), radii: [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius] }
+      })
+      // the hero: 24 px padding above and below the image, then 96 px more for the card
+      expect(Math.abs(g.card.top - (g.image.bottom + 24))).toBeLessThanOrEqual(1)
+      expect(Math.abs(g.hero.bottom - (g.card.top + 96))).toBeLessThanOrEqual(1)
+      expect(g.radii).toEqual(['0px', '0px', '24px', '24px'])
+    } finally {
+      await browser.close()
     }
   })
 }
