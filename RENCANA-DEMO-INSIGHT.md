@@ -1,21 +1,21 @@
 # Rencana demo — login nasabah, dashboard aktivitas, insight, dan feedback per user
 
-Status: **keputusan K1–K8 dijawab 2026-11-24, menunggu persetujuan rencana revisi** · branch `feat/single-admin`
+Status: **disetujui 2026-11-24 (feedback digabung ke demo-service), dikerjakan fase 0–6** · branch `feat/single-admin`
 
 Tujuan: alur uji coba ujung ke ujung yang memakai **semua yang ada di keempat template Smart Insight**:
 
 ```
 login nasabah (app) → dashboard (app): pilih aktivitas simulasi → insight yang cocok muncul
-  → buka insight (halaman SDUI, dibuat di tab Konten) → 👍 / 👎 → API → feedback-service → DB
+  → buka insight (halaman SDUI, dibuat di tab Konten) → 👍 / 👎 → API → demo-service → DB
   → buka lagi → pilihan 👍 / 👎 sebelumnya tampil
 ```
 
 Prinsip yang disepakati:
 
 - Selain halaman insight, **semuanya halaman app**: login nasabah (baru, terpisah dari login Studio) dan dashboard.
-- Layanan yang berkaitan dengan SDUI berdiri sendiri: **catalog-service**, **feedback-service**.
+- Layanan yang berkaitan dengan SDUI berdiri sendiri: **catalog-service**.
 - Data nasabah dan aktivitasnya: **customer-service**.
-- Semua layanan domain tiruan yang dipanggil dari halaman SDUI (deposito, listrik, …): **satu demo-service**.
+- Semua layanan tiruan yang dipanggil dari halaman SDUI (feedback, deposito, listrik, …): **satu demo-service**.
 - Katalog (api, source, screen, link, command; ke depan juga icon dan component) **disimpan di DB**, diisi lewat
   seeder. Setiap `api` di katalog **harus punya layanan yang benar-benar menjawabnya**.
 
@@ -43,7 +43,7 @@ Prinsip yang disepakati:
 | Section title + 3 kartu | ✓ | ✓ | ✓ | ✓ |
 | Kartu bisa diketuk (chevron, action) | ✓ | | ✓ | |
 | Feedback 👍/👎 (`sendFeedback`, state `feedback`, `feedbackThanks`, nonaktif saat pending) | ✓ | ✓ | ✓ | ✓ |
-| Vote lama tampil saat dibuka lagi (baru, §4.6) | ✓ | ✓ | ✓ | ✓ |
+| Vote lama tampil saat dibuka lagi (baru, §4.5) | ✓ | ✓ | ✓ | ✓ |
 | Footer CTA (`cta`, pin bawah) | | ✓ | | ✓ |
 
 ## 3. Skenario
@@ -76,7 +76,7 @@ Kedua chart memakai tip yang mengikuti batang (spec 2.4).
 1. **andi** login → dashboard kosong → centang "Sering beli kopi" → insight Kopi muncul → buka → ketuk batang (tip)
    → 👍 → "Terima kasih" → kembali → dashboard menandai "Kamu suka".
 2. **andi** buka lagi insight Kopi (aktivitas masih sama) → tombol 👍 tampil terpilih, 👎 tersembunyi (vote lama
-   dari feedback-service) → pilih ulang tidak bisa dari halaman ini, karena template menyembunyikan pilihan lain.
+   dari demo-service) → pilih ulang tidak bisa dari halaman ini, karena template menyembunyikan pilihan lain.
 3. **andi** centang "Deposito jatuh tempo" → buka → "Perpanjang 6 bulan" (demo-service, toast) → 👎.
 4. **sari** login → centang "Belanja tinggi" dan "Tagihan listrik naik" → `insightBelanja` → kartu "Listrik" →
    `insightListrik` → "Aktifkan autodebet" → 👍 → kembali, kembali → dashboard. Feedback sari terpisah dari andi.
@@ -91,17 +91,16 @@ Kedua chart memakai tip yang mengikuti batang (spec 2.4).
 app (React/Vue)
   /login ──────────────▶ web-bff POST /bff/login ─────────────▶ customer-service (cek password)
   /dashboard ──────────▶ web-bff GET/PUT /bff/activities ─────▶ customer-service (aktivitas per nasabah)
-                         web-bff GET /bff/insights ───────────▶ customer-service + feedback-service + catalog-service
+                         web-bff GET /bff/insights ───────────▶ customer-service + demo-service + catalog-service
   /s/<insight> ────────▶ web-bff GET /bff/catalog ────────────▶ catalog-service
      api / load ───────▶ web-bff /bff/api/{name} ─────────────▶ katalog: name → layanan + method + path
-       + X-Sdui-Page                                             ├─ sendFeedback, myFeedback → feedback-service
-                                                                 └─ renewDeposit, setAutodebit,
+       + X-Sdui-Page                                                                                                              └─ sendFeedback, myFeedback, renewDeposit, setAutodebit,
                                                                     coffeeSpending, electricityBill → demo-service
 Studio ────────────────▶ studio-bff GET /catalog ─────────────▶ catalog-service
 ```
 
-Port: feedback-service 8104 · catalog-service 8105 · customer-service 8106 · demo-service 8107. Layanan dengan DB
-(catalog, feedback, customer) memakai H2 bersama (`AUTO_SERVER`), seperti template / value / delivery.
+Port: demo-service 8104 · catalog-service 8105 · customer-service 8106. Layanan dengan DB
+(catalog, customer, demo) memakai H2 bersama (`AUTO_SERVER`), seperti template / value / delivery.
 
 ### 4.1 catalog-service (baru) — semua aset yang dinamai payload
 
@@ -112,7 +111,7 @@ Satu tabel `catalog_item`:
 | `type` | `api` · `source` · `screen` · `link` · `command` (ke depan: `icon`, `component`) |
 | `name` | nama di payload (identifier), unik per `type` |
 | `title`, `description` | label untuk Studio |
-| `service` | untuk `api` / `source`: nama layanan yang dikenal web-bff (`feedback`, `demo`), **bukan URL** |
+| `service` | untuk `api` / `source`: nama layanan yang dikenal web-bff (`demo`), **bukan URL** |
 | `method`, `path` | untuk `api` / `source` |
 | `url` | untuk `link`: https, domainnya harus ada di allow-list |
 | `deprecated` | disembunyikan dari pilihan baru |
@@ -135,7 +134,10 @@ Satu tabel `catalog_item`:
 API internal: `POST /login` (cek password), `GET /activities`, `GET/PUT /customers/{id}/activities`,
 `GET /customers/{id}/insights` (halaman dari aktivitas yang dicentang).
 
-### 4.3 feedback-service (baru)
+### 4.3 demo-service (baru) — feedback dan semua domain tiruan untuk halaman SDUI
+
+**Feedback**
+
 
 - Tabel `insight_feedback(customer_id, page_key, vote, created_at, updated_at)`, unik per `(customer_id, page_key)`;
   `vote` hanya `like` · `dislike`.
@@ -143,14 +145,14 @@ API internal: `POST /login` (cek password), `GET /activities`, `GET/PUT /custome
   `GET /feedback/{customer}` → semua (untuk dashboard).
 - Nasabah dan halaman selalu dari web-bff (sesi + `X-Sdui-Page`), tidak pernah dari body.
 
-### 4.4 demo-service (baru) — semua domain tiruan untuk halaman SDUI
+**Domain tiruan**
 
 `POST /deposits/renew` (`renewDeposit`), `POST /bills/electricity/autodebit` (`setAutodebit`),
 `GET /summaries/coffeeSpending`, `GET /summaries/electricityBill`. Jawaban tetap (deterministik) per nasabah;
 autodebet dan perpanjangan dicatat di memori supaya pemanggilan kedua menjawab "sudah aktif".
 summary-service yang lama tetap ada untuk halaman lama.
 
-### 4.5 web-bff
+### 4.4 web-bff
 
 - `POST /bff/login` → customer-service; sesi `customer:<id>`. Tamu tetap ada untuk halaman publik lama.
 - `GET /bff/me`, `GET/PUT /bff/activities`, `GET /bff/insights` (halaman + vote).
@@ -158,16 +160,16 @@ summary-service yang lama tetap ada untuk halaman lama.
 - `/bff/api/{name}`: cari di katalog → forward ke layanan + path, dengan nasabah dan `X-Sdui-Page`. Nama yang tidak
   ada di katalog → 404. Handler `submitCheckout` lama tetap.
 
-### 4.6 Template: vote lama tampil saat dibuka lagi
+### 4.5 Template: vote lama tampil saat dibuka lagi
 
 Keempat template mendapat versi baru (perubahan di template, bukan di halaman):
 
-- `load: [{ "request": "myFeedback" }]` → `{ vote }` dari feedback-service untuk halaman ini.
+- `load: [{ "request": "myFeedback" }]` → `{ vote }` dari demo-service untuk halaman ini.
 - state `feedback.initial` = `{{myFeedback.vote}}`. Karena `initial` dihitung ulang terhadap data sampai ada tap,
   tombol yang sudah dipilih langsung tampil terpilih dan yang lain tersembunyi.
 - Generator, fixture, seed, dan rilis lewat API diperbarui (cara D1 spec 2.7: ubah rilis aktif, bukan menimpa).
 
-### 4.7 App (React dan Vue, `src/sdui` + `src/api` tetap identik)
+### 4.6 App (React dan Vue, `src/sdui` + `src/api` tetap identik)
 
 - `/login` (nasabah), `/dashboard` (centang aktivitas, kartu insight + vote), guard sesi nasabah, logout.
 - `/s/:screen` untuk insight: perlu login; `getHeaders` menambah `X-Sdui-Page`; `ENDPOINTS` dan `LINKS` dari
@@ -184,10 +186,10 @@ Keempat template mendapat versi baru (perubahan di template, bukan di halaman):
 | K3 | Dashboard dan login nasabah adalah **halaman app**; hanya insight yang SDUI |
 | K4 | **catalog-service baru**, satu tabel dengan kolom `type` (api, source, screen, link, command; nanti icon, component) |
 | K5 | Isi katalog **lewat seeder**. Setiap api harus punya layanan, dan dites |
-| K6 | **Vote lama tampil** saat halaman dibuka lagi (template versi baru, §4.6) |
+| K6 | **Vote lama tampil** saat halaman dibuka lagi (template versi baru, §4.5) |
 | K7 | Daftar aktivitas dan insight **sama untuk semua** nasabah |
 | K8 | Halaman uji lama **dibiarkan** |
-| K9 | Layanan domain tiruan untuk halaman SDUI digabung di **demo-service**; layanan SDUI (catalog, feedback) berdiri sendiri |
+| K9 | Feedback dan layanan domain tiruan untuk halaman SDUI digabung di **demo-service**; catalog-service berdiri sendiri |
 
 ## 6. Urutan kerja
 
@@ -195,7 +197,7 @@ Keempat template mendapat versi baru (perubahan di template, bukan di halaman):
 |---|---|
 | 0 | Commit rencana ini |
 | 1 | catalog-service (tabel, seeder, API) + studio-bff `/catalog` + web-bff `/bff/catalog` |
-| 2 | customer-service, feedback-service, demo-service; web-bff: login, aktivitas, insights, forward api via katalog, `X-Sdui-Page`; `dev-up.sh` / `dev-down.sh` |
+| 2 | customer-service, demo-service (feedback + domain tiruan); web-bff: login, aktivitas, insights, forward api via katalog, `X-Sdui-Page`; `dev-up.sh` / `dev-down.sh` |
 | 3 | Template versi baru (`myFeedback` + state awal): generator, fixture, seed, rilis lewat API |
 | 4 | App React + Vue: login, dashboard, guard, katalog dari BFF, `X-Sdui-Page`, Studio membaca katalog dari studio-bff |
 | 5 | Konten: empat halaman dibuat dan diterbitkan lewat studio-bff (script disimpan) |
