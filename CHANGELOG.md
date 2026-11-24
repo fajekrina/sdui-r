@@ -5,6 +5,17 @@ versi mengikuti Semantic Versioning (0.x: breaking change boleh di minor dengan 
 
 ## [Unreleased]
 
+### Ditambah: Smart Insight membuka dengan vote nasabah sebelumnya
+
+- Keempat template Smart Insight: `load: [{ request: 'myFeedback' }]` dan state `feedback.initial = {{myFeedback.vote}}`.
+  Halaman yang dibuka lagi langsung menampilkan 👍 atau 👎 yang sudah dipilih (pilihan lain tersembunyi). Load yang
+  gagal (tamu, Studio) membiarkan kedua tombol tampil. Rilis demo: V1 v4, V1 + CTA v4, V2 v6, V2 + CTA v4.
+
+### Diperbaiki
+
+- React 18: atribut `inert` (komponen yang keluar dengan transisi) dikirim sebagai string, bukan boolean — tidak ada lagi
+  peringatan "non-boolean attribute". React 19 tetap menerima boolean.
+
 ### Ditambah: spec 2.7 — radius per sudut dan `overlap`
 
 - `SPEC_VERSION` 2.7 (tambahan saja; client 2.6 mengabaikan keduanya tanpa merusak tampilan).

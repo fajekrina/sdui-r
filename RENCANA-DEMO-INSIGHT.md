@@ -1,6 +1,6 @@
 # Rencana demo — login nasabah, dashboard aktivitas, insight, dan feedback per user
 
-Status: **disetujui 2026-11-24 (feedback digabung ke demo-service), dikerjakan fase 0–6** · branch `feat/single-admin`
+Status: **selesai (fase 0–6) 2026-11-24** · feedback digabung ke demo-service · keputusan saat pengerjaan di §8 · branch `feat/single-admin`
 
 Tujuan: alur uji coba ujung ke ujung yang memakai **semua yang ada di keempat template Smart Insight**:
 
@@ -94,7 +94,7 @@ app (React/Vue)
                          web-bff GET /bff/insights ───────────▶ customer-service + demo-service + catalog-service
   /s/<insight> ────────▶ web-bff GET /bff/catalog ────────────▶ catalog-service
      api / load ───────▶ web-bff /bff/api/{name} ─────────────▶ katalog: name → layanan + method + path
-       + X-Sdui-Page                                                                                                              └─ sendFeedback, myFeedback, renewDeposit, setAutodebit,
+       + X-Sdui-Page                                             └─ sendFeedback, myFeedback, renewDeposit, setAutodebit,
                                                                     coffeeSpending, electricityBill → demo-service
 Studio ────────────────▶ studio-bff GET /catalog ─────────────▶ catalog-service
 ```
@@ -211,3 +211,29 @@ Keempat template mendapat versi baru (perubahan di template, bukan di halaman):
 - **Native:** `/bff/catalog`, `X-Sdui-Page`, dan `load` `myFeedback` juga harus dibuat di host Android/iOS/mPaaS kalau
   demo ini dibawa ke sana.
 - Akun dan password demo hanya untuk uji coba.
+
+## 8. Keputusan saat pengerjaan
+
+- **D1 — port.** demo-service 8104, catalog-service 8105, customer-service 8106 (skema `DEMO`, `CAT`, `CUS` di H2
+  bersama). Ketiganya masuk daftar start berurutan `dev-up.sh` (bersama perubahan start berurutan yang sebelumnya
+  belum di-commit — di-commit terpisah).
+- **D2 — `service` di katalog** adalah nama yang dipetakan web-bff (`demo`, `summary`, `web-bff`), divalidasi seeder;
+  `submitCheckout` lama dijawab web-bff sendiri (`service: web-bff`). Sumber chart lama (`salesSummary`, …) juga lewat
+  katalog; summary-service kini membaca merchant dari header `X-Sdui-Merchant` bila tidak ada di query.
+- **D3 — layar di katalog** diisi seeder: empat insight demo + `home`, `seatSelection`, `checkout`. Studio menawarkan
+  layar dari katalog, bukan lagi dari daftar halaman (halaman baru perlu ditambah ke seed agar bisa jadi tujuan).
+- **D4 — `coffeeSpending`** dijawab demo-service (bentuknya sama dengan summary-service: `items`, `peak`, `note`),
+  sehingga halaman lama `insightV2` tetap terbaca.
+- **D5 — `/studio-bff/names`**, bukan `/studio-bff/catalog`, karena path itu sudah dipakai katalog template.
+- **D6 — ilustrasi** digambar dengan Pillow (`scripts/demo-insight/illustrations.py`) dan diunggah sekali ke ruang
+  `sdui`; ikon kartu memakai simbol bawaan (`systemName`).
+- **D7 — teks dengan `**tebal**`** di deskripsi insight memakai `markup: true` (ketahuan dari screenshot pertama).
+- **D8 — React 18 `inert`**: peringatan konsol saat tombol feedback lain menghilang; diperbaiki di adapter React package.
+- **D9 — skenario bisa diulang**: vote dari run sebelumnya tetap ada (satu baris per nasabah per halaman), jadi
+  skenario memeriksa keadaan setelah langkahnya, bukan mengharuskan kosong. Pemeriksaan "setiap api dijawab" memakai
+  halaman `catalogProbe` agar tidak meninggalkan vote di halaman demo.
+- **D10 — saat vote lama tiba**, tombol lain menghilang dengan transisi `fade` (load datang setelah render pertama).
+  Diperiksa: tidak ada animasi yang tertahan.
+
+Hasil: test service (catalog 3, customer 3, demo 4, web-bff 7, studio-bff 3) lulus; package 626 test; app React dan
+Vue lulus; skenario 1–7 lewat API lulus; alur browser (Chromium) di React dan Vue lulus.
