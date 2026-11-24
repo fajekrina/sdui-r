@@ -4,8 +4,15 @@
     "key": "smartInsightV1Cta",
     "version": 1,
     "title": "Smart Insight V1 + CTA",
+    "load": [
+      {
+        "request": "myFeedback"
+      }
+    ],
     "state": {
-      "feedback": {}
+      "feedback": {
+        "initial": "{{myFeedback.vote}}"
+      }
     },
     "root": {
       "type": "vstack",

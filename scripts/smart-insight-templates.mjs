@@ -104,7 +104,12 @@ function template(key, title, { chart, cta }) {
         undefined, { type: 'toast', message: 'Atur tujuan tombol ini di tab Konten', level: 'info' })
     ])] : [])
   ])
-  return { schemaVersion: '2.7', template: { key, version: 1, title, state: { feedback: {} }, root: { ...root, order: 0 } } }
+  // the customer's earlier 👍 / 👎 (`myFeedback`, answered for the page that asks) is the choice
+  // the page opens with: the other button is hidden, as right after a tap
+  return {
+    schemaVersion: '2.7',
+    template: { key, version: 1, title, load: [{ request: 'myFeedback' }], state: { feedback: { initial: '{{myFeedback.vote}}' } }, root: { ...root, order: 0 } }
+  }
 }
 
 const TEMPLATES = [
