@@ -5,6 +5,7 @@ import { canonical } from './actions/spec'
 import { MESSAGES_EN, type FieldMessages } from './patterns'
 import { SduiPayload, SduiEnvelope, parseJSON, type ScreenSpec } from './payload'
 import { TemplateDocument, ValuesDocument, compose, isScreenBundle } from './template'
+import { pickLanguage } from './locales'
 import { SchemaValidator } from './validator'
 import { PayloadSecurity } from './security'
 import { Manifest } from './cache/manifest'
@@ -85,6 +86,10 @@ export interface EngineInit {
   connectivity?: ConnectivityPort
   /// raw screen/manifest bytes above this are rejected before decode (default 1 MiB)
   maxEnvelopeBytes?: number
+  /// v2.8 — the languages the app wants, most wanted first (e.g. `navigator.languages`). A
+  /// document that still carries `locales` (unsigned, the Studio's preview) is shown in the first
+  /// one it has texts for; delivery already answers signed documents in one language.
+  languages?: () => readonly string[]
   /// observability hook
   onEvent?: (event: SduiEvent) => void
   logger?: Logger
@@ -104,6 +109,7 @@ export class SduiEngine {
   readonly screenFactory: ScreenFactory
   readonly actionDispatcher: ActionDispatcher
   readonly validator: SchemaValidator
+  private readonly languages: () => readonly string[]
   readonly security: PayloadSecurity
   readonly cache?: SduiCache
   /// the cache's session state; present exactly when a cache is configured
@@ -158,6 +164,7 @@ export class SduiEngine {
     this.viewport = init.viewport
     this.onEvent = init.onEvent
     this.maxEnvelopeBytes = init.maxEnvelopeBytes ?? 1_048_576
+    this.languages = init.languages ?? (() => [])
     this.connectivity = init.connectivity
     // back online: newer manifest first, then screens reload their data
     init.connectivity?.subscribe?.((online) => {
@@ -287,6 +294,11 @@ export class SduiEngine {
         throw SduiError.schema(`values are for screen '${values.values.screen}', not '${expectedScreen}'`)
       }
     }
+    // v2.8: a document that still has its languages is shown in the one the app wants
+    const wanted = this.languages()
+    const pick = (own: string | undefined, langs: string[]): string => pickLanguage(wanted, langs, own ?? '')
+    if (Object.keys(template.template.locales).length > 0) template = template.inLanguage(pick(template.template.language, Object.keys(template.template.locales)))
+    if (values && Object.keys(values.values.locales).length > 0) values = values.inLanguage(pick(values.values.language, Object.keys(values.values.locales)))
     const screen = compose(template.template, values?.values)
     this.validator.validate(new SduiPayload(template.schemaVersion, screen))
     return screen

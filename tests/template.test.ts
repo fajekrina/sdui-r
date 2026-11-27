@@ -6,7 +6,7 @@ import {
   MemoryCacheStore, PayloadSecurity, ScreenSource, SduiCache, SchemaValidator, TemplateDocument, ValuesDocument,
   base64Encode, bundleBytes, compose, createEngine, isContentProp, utf8, utf8String
 } from '../src/core'
-import { devEngine, envelopeJSON, fixture, fixtureJSON, signingKey } from './helpers'
+import { devEngine, envelopeJSON, fixture, fixtureJSON, signingKey, routesAt } from './helpers'
 
 const TEMPLATE = fixtureJSON('valid/template_promo.json') as { template: Record<string, unknown> }
 const VALUES = fixtureJSON('valid/values_promo.json') as { values: Record<string, unknown> }
@@ -148,7 +148,7 @@ describe('templateScreenProvider', () => {
 
   it('fetches the value set, then its template once (immutable), and the engine composes them', async () => {
     const fetchImpl = routes()
-    const engine = devEngine({ screenFactory: templateScreenProvider({ basePath: '/api/client', merchantId: 'm', fetchImpl }) })
+    const engine = devEngine({ screenFactory: templateScreenProvider({ routes: routesAt('/api/client'), merchantId: 'm', fetchImpl }) })
     const a = await engine.load(ScreenSource.key('home'))
     const b = await engine.load(ScreenSource.key('home'))
     expect(a.kind === 'loaded' && a.screen.root.children.map((c) => c.id)).toEqual(['headline', 'hero-image', 'cta'])
@@ -159,19 +159,19 @@ describe('templateScreenProvider', () => {
   it('reads the template ref from inside an envelope; a bad ref fails closed', async () => {
     const enveloped = { schemaVersion: '2.0', alg: 'ed25519', payload: base64Encode(bytes(VALUES)), signature: base64Encode(utf8('x')) }
     const fetchImpl = routes({ '/screens/m/home': () => new Response(JSON.stringify(enveloped), { status: 200 }) })
-    const factory = templateScreenProvider({ basePath: '/c', merchantId: 'm', fetchImpl })
+    const factory = templateScreenProvider({ routes: routesAt('/c'), merchantId: 'm', fetchImpl })
     const fetched = await factory.data('home')
     expect(JSON.parse(utf8String(fetched))).toEqual({ template: TEMPLATE, values: enveloped })
 
     const evil = clone(VALUES); (evil.values.template as { key: string }).key = '../../admin'
-    const bad = templateScreenProvider({ basePath: '/c', merchantId: 'm', fetchImpl: routes({ '/screens/m/home': () => new Response(JSON.stringify(evil), { status: 200 }) }) })
+    const bad = templateScreenProvider({ routes: routesAt('/c'), merchantId: 'm', fetchImpl: routes({ '/screens/m/home': () => new Response(JSON.stringify(evil), { status: 200 }) }) })
     await expect(bad.data('home')).rejects.toMatchObject({ kind: 'decode' })
   })
 
   it('a value set for another screen is rejected (no substitution)', async () => {
     const other = clone(VALUES); other.values.screen = 'transfer'
     const fetchImpl = routes({ '/screens/m/home': () => new Response(JSON.stringify(other), { status: 200 }) })
-    const engine = devEngine({ screenFactory: templateScreenProvider({ basePath: '/c', merchantId: 'm', fetchImpl }) })
+    const engine = devEngine({ screenFactory: templateScreenProvider({ routes: routesAt('/c'), merchantId: 'm', fetchImpl }) })
     const state = await engine.load(ScreenSource.key('home'))
     expect(state.kind === 'failed' && state.error.message).toMatch(/for screen 'transfer'/)
   })
@@ -179,7 +179,7 @@ describe('templateScreenProvider', () => {
   it('with a cache: the bundle is cached, revalidated with If-None-Match, 304 keeps it', async () => {
     const fetchImpl = routes()
     const cache = new SduiCache({ store: new MemoryCacheStore() })
-    const make = () => devEngine({ cache, screenFactory: templateScreenProvider({ basePath: '/c', merchantId: 'm', fetchImpl }) })
+    const make = () => devEngine({ cache, screenFactory: templateScreenProvider({ routes: routesAt('/c'), merchantId: 'm', fetchImpl }) })
     expect((await make().load(ScreenSource.key('home'))).kind).toBe('loaded')
     fetchImpl.mockImplementation(async (url: unknown, init?: RequestInit) => {
       expect(String(url)).toBe('/c/screens/m/home')

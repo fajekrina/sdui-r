@@ -6,7 +6,7 @@ import {
   ActionDispatcher, MemoryCacheStore, NamedRequest, ScreenSource, SduiCache,
   type ConnectivityPort, type SduiEvent
 } from '../src/core'
-import { devEngine, flush } from './helpers'
+import { devEngine, flush, routesAt } from './helpers'
 
 const screenJSON = (key: string, text = 'hi', extra: Record<string, unknown> = {}) =>
   ({ schemaVersion: '2.0', screen: { key, root: { type: 'text', props: { value: text } }, ...extra } })
@@ -39,7 +39,7 @@ class Switch implements ConnectivityPort {
 
 function engineFor(b: ReturnType<typeof backend>, store: MemoryCacheStore, extra: Parameters<typeof devEngine>[0] = {}) {
   const events: SduiEvent[] = []
-  const delivery = { basePath: '/sdui', merchantId: 'm', fetchImpl: b.fetchImpl }
+  const delivery = { routes: routesAt('/sdui'), merchantId: 'm', fetchImpl: b.fetchImpl }
   const engine = devEngine({
     screenFactory: specScreenProvider(delivery),
     manifestLoader: specManifestLoader(delivery),

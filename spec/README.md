@@ -1,4 +1,4 @@
-# SDUI-R spec (v2.7)
+# SDUI-R spec (v2.8)
 
 The contract between the backend and `@fajekrina/sdui-r`. The machine-readable source
 of truth is [`sdui.schema.json`](./sdui.schema.json) (JSON Schema Draft 2020-12);
@@ -18,6 +18,8 @@ the bar chart interactive and **v2.5** every other chart kind — see
 override any prop of a template component and its action — see
 [Content props and page overrides](#content-props-and-page-overrides-v26). **v2.7** adds per-corner
 radii and a vstack child's `overlap` — see [Corners and overlap (v2.7)](#corners-and-overlap-v27).
+**v2.8** adds languages: `language` and `locales` on a template and a value set — see
+[Languages (v2.8)](#languages-v28).
 
 ## v2.0 — template + value set
 
@@ -220,6 +222,36 @@ choice and can send it (`"params": { "vote": "{{$selected.feedback}}" }`). The s
 renders `aria-pressed="true"`. Symbols added: `arrow.left`, `hand.thumbsup`,
 `hand.thumbsdown`. Every 2.2 prop is template (design), not content.
 
+### Languages (v2.8)
+
+A template and a value set may name the language of their texts and carry the texts of other
+languages:
+
+```json
+{ "schemaVersion": "2.8", "values": {
+    "screen": "insightKopi", "template": { "key": "smartInsightV2", "version": 6 }, "language": "id",
+    "components": { "insightTitle": { "props": { "value": "Pembelian kopimu naik" } } },
+    "locales": { "en": { "components": { "insightTitle": { "props": { "value": "Your coffee spending is up" } } } } } } }
+```
+
+| Field | Where | Meaning |
+| --- | --- | --- |
+| `language` | `template`, `values` | the language of the document's own texts: `id`, `en`, `en-US` (`^[a-z]{2,3}(-[A-Z]{2})?$`). None: the service's default |
+| `locales` | `template`, `values` | per language (at most 20), `{ components: { <id>: { props } } }`: the props that differ from the document's own language, merged over them (shallow; `null` removes a prop). Only props: never the structure or an action |
+
+The document in a language is the document with that language's props merged in, `language` set to it
+and `locales` removed. The backend signs one document per language this way, and delivery answers the
+one the app asks for in `Accept-Language` (highest q first; `en-US` matches `en-US`, then `en`), else the
+document's own language, with `Content-Language` and `Vary: Accept-Language`. The template and the value
+set are picked separately, so a page with English texts on a template without them shows the
+template's own defaults where the page sets nothing.
+
+A locale may only name components the template has, and only props a page may set on them (for a
+value set: from 2.6 any prop but `builderNote`). Each language must also be a valid document on its
+own. A client meeting a document that still has `locales` (unsigned, a preview) shows the first
+language it wants that the document has. A 2.7 client ignores `language` and `locales`, so it shows
+the default texts.
+
 ### Corners and overlap (v2.7)
 
 | Where | Prop | Effect |
@@ -407,3 +439,16 @@ width when present; `root` is the fallback.
 
 `fixtures/valid` must pass the schema and the client validator; `fixtures/invalid`
 must be rejected by the schema. `npm test` runs both (`tests/spec.test.ts`).
+
+`fixtures/cases` holds the rules the client and the backend must agree on, as data (each
+file says what it checks in `about`): `languages.json` and `envelope.json` run in both the
+package (`tests/shared-cases.test.ts`) and foundation-sdui-contract (`SharedCasesTest`);
+`releases.json` (which release an app gets) and `rebase.json` (carrying values over to another
+template release) run in the contract. The key in `envelope.json` is a test key: never trust it.
+
+## Operations (no paths)
+
+The spec names delivery operations, not URLs: `screen` (`{space}`, `{key}`), `screenRelease`
+(`{space}`, `{key}`, `{sequence}` — the number of a manifest's `v<n>`), `template` (`{space}`,
+`{key}`, `{version}`), `manifest` (`{space}`). Every channel maps them to paths of its own and
+hands the same map to its apps (`routes`) and to its services' conformance tests.

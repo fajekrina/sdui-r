@@ -53,3 +53,9 @@ import { PayloadSecurity, createEngine, type EngineInit } from '../src/core'
 export function devEngine(init: EngineInit = {}) {
   return createEngine({ security: PayloadSecurity.insecureDevelopment, ...init })
 }
+
+/// a test channel's delivery paths under `base` (the routes have no default: each channel names its own)
+export const routesAt = (base: string) => {
+  const b = base.replace(/\/$/, '')
+  return { screen: `${b}/screens/{space}/{key}`, screenRelease: `${b}/screens/{space}/{key}/v{sequence}`, template: `${b}/templates/{space}/{key}/v{version}`, manifest: `${b}/manifest/{space}` }
+}

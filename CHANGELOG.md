@@ -5,6 +5,47 @@ versi mengikuti Semantic Versioning (0.x: breaking change boleh di minor dengan 
 
 ## [Unreleased]
 
+### Breaking: path delivery milik channel (`routes`), tanpa default
+
+- `SpecDeliveryOptions.basePath` dihapus. Penggantinya `routes: DeliveryRoutes` (wajib), yaitu path channel untuk setiap
+  operasi delivery: `screen` (`{space}`, `{key}`), `screenRelease` (`{space}`, `{key}`, `{sequence}`), `template`
+  (`{space}`, `{key}`, `{version}`), `manifest` (`{space}`). Tidak ada path default.
+- `specScreenProvider`, `templateScreenProvider`, dan `specManifestLoader` memeriksa route yang dipakainya **saat dibuat**:
+  operasi yang tidak ada, placeholder yang kurang, atau placeholder asing melempar `TypeError`.
+- Versi dari manifest harus `v<n>` (release halaman). Versi lain sekarang gagal dengan `schema`; sebelumnya diterima
+  sebagai satu segmen path apa pun.
+- Migrasi: `{ basePath: '/bff/sdui', … }` menjadi `{ routes: { screen: '/bff/sdui/screens/{space}/{key}', screenRelease:
+  '/bff/sdui/screens/{space}/{key}/v{sequence}', template: '/bff/sdui/templates/{space}/{key}/v{version}', manifest:
+  '/bff/sdui/manifest/{space}' }, … }`.
+- Nama operasi dan placeholder sama dengan `SduiOperation` di foundation-sdui-contract (diperiksa `RouteMapTest`).
+- Anggaran browser 4 KB (terpakai 4,0 KB).
+
+### Diubah: `pickLanguage` tidak membedakan huruf besar-kecil
+
+- `EN-us` sekarang cocok dengan `en-US`, sama seperti backend (`SduiLocales.pick`). Perbedaan ini ditemukan oleh kasus
+  bersama yang baru.
+
+### Ditambah: kasus uji bersama `spec/fixtures/cases/`
+
+- `languages.json`, `envelope.json` (kunci uji, envelope golden), `releases.json`, `rebase.json`: aturan yang harus
+  sama di client dan backend, dalam bentuk data. Package menjalankan bahasa dan envelope (`tests/shared-cases.test.ts`);
+  contract menjalankan keempatnya.
+
+### Ditambah: spec 2.8 — bahasa di template dan value set
+
+- `SPEC_VERSION` 2.8 (tambahan saja). Template dan value set boleh punya `language` (bahasa teks utamanya) dan
+  `locales`: per bahasa, props yang berbeda dari bahasa utama, per id komponen (paling banyak 20 bahasa; hanya props,
+  tidak pernah struktur atau aksi).
+- Core: `TemplateSpec` / `ValueSet` menyimpan `language` dan `locales`; `inLanguage(lang)` menghasilkan dokumen dalam satu
+  bahasa (tanpa `locales`); `pickLanguage`. `EngineInit.languages` membuat dokumen yang masih membawa `locales` tampil
+  dalam bahasa app.
+- Browser: opsi `languages` di `SpecDeliveryOptions` mengirim `Accept-Language` ke delivery (`acceptLanguage`).
+- Builder: `mergePageIn` / `splitPageIn` (tab Konten per bahasa), `splitTemplateIn` (tab Template per bahasa),
+  `languagesOf`. `splitPage(…, keep)` mempertahankan bahasa halaman saat teks utama disimpan.
+- Backend (foundation-sdui): satu envelope bertanda tangan per bahasa; delivery memilih dari `Accept-Language`
+  (`Content-Language`, `Vary: Accept-Language`).
+- Anggaran core tetap 32 KB (terpakai 31,9 KB).
+
 ### Ditambah: Smart Insight membuka dengan vote nasabah sebelumnya
 
 - Keempat template Smart Insight: `load: [{ request: 'myFeedback' }]` dan state `feedback.initial = {{myFeedback.vote}}`.

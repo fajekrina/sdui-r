@@ -7,9 +7,11 @@
 // - `splitPage`: that tree → the page's value set (the differences), checked to keep the
 //   template's structure
 // - `placeholders`: sample texts still in the tree (`[Insight Title]`) — warned on publish
+// - v2.8 languages: `mergePageIn` / `splitPageIn` (the Konten tab in one language: what differs
+//   from the page's default texts goes to its `locales`), `splitTemplateIn` (the same for a template)
 import {
   ActionSpec, BUILDER_NOTE_PROP, SPEC_VERSION, SduiError, SduiNode, TemplateDocument, TemplateSpec, ValueSet, ValuesDocument,
-  isOverridableProp, type ComponentValue, type ScreenVariants, type SduiProps, type SduiValue
+  isOverridableProp, type ComponentValue, type Locales, type ScreenVariants, type SduiProps, type SduiValue
 } from '../core'
 
 type Tree = 'root' | 'compact' | 'wide'
@@ -26,7 +28,7 @@ const mapTrees = (t: TemplateSpec, map: (n: SduiNode) => SduiNode): TemplateSpec
   const variants: ScreenVariants = {}
   if (t.variants.compact) variants.compact = map(t.variants.compact)
   if (t.variants.wide) variants.wide = map(t.variants.wide)
-  return new TemplateSpec(t.key, t.version, root, { title: t.title, load: t.load, variants, state: t.state })
+  return new TemplateSpec(t.key, t.version, root, { title: t.title, load: t.load, variants, state: t.state, language: t.language, locales: t.locales })
 }
 
 /// id → node (the first tree that has the id wins: root, then the variants)
@@ -99,7 +101,7 @@ const sortedChildren = (n: SduiNode): SduiNode => new SduiNode({
 /// the template (a prop the template has and the page removed → `null`) and an action that
 /// differs. The structure must be the template's (`assertSameStructure`). The builder note is
 /// template-only and never stored.
-export function splitPage(edited: TemplateDocument, template: TemplateDocument, screen: string): ValuesDocument {
+export function splitPage(edited: TemplateDocument, template: TemplateDocument, screen: string, keep?: ValuesDocument | null): ValuesDocument {
   assertSameStructure(edited.template, template.template)
   const base = nodesById(template.template)
   const components: Record<string, ComponentValue> = {}
@@ -124,7 +126,68 @@ export function splitPage(edited: TemplateDocument, template: TemplateDocument, 
     walk(tree)
   }
   const ref = template.template.ref
-  return new ValuesDocument(SPEC_VERSION, new ValueSet(screen, ref, components))
+  // v2.8: the page's languages stay as they were (they are edited one language at a time)
+  const set = keep?.values
+  return new ValuesDocument(SPEC_VERSION, new ValueSet(screen, ref, components, { language: set?.language, locales: set?.locales }))
+}
+
+// ---------------------------------------------------------------- v2.8 languages
+
+/// per id, the props of `edited` that differ from `base` (a prop `base` has that `edited` lost →
+/// null). The structure must be the same (`assertSameStructure`). The builder note never counts.
+function propChanges(edited: TemplateSpec, base: TemplateSpec): Record<string, { props: SduiProps }> {
+  assertSameStructure(edited, base)
+  const b = nodesById(base)
+  const out: Record<string, { props: SduiProps }> = {}
+  for (const [id, n] of nodesById(edited)) {
+    const t = b.get(id)
+    if (t === undefined) continue
+    const props: Record<string, SduiValue> = {}
+    for (const [key, value] of Object.entries(n.props)) if (key !== BUILDER_NOTE_PROP && !same(value, t.props[key])) props[key] = value
+    for (const key of Object.keys(t.props)) if (key !== BUILDER_NOTE_PROP && !(key in n.props)) props[key] = null
+    if (Object.keys(props).length > 0) out[id] = { props }
+  }
+  return out
+}
+
+/// `locales` with `language` set to `components` (none: the language is removed)
+function withLocale(locales: Locales, language: string, components: Record<string, { props: SduiProps }>): Locales {
+  const out: Record<string, Locales[string]> = { ...locales }
+  if (Object.keys(components).length === 0) delete out[language]
+  else out[language] = { components }
+  return out
+}
+
+/// The tree the Konten tab edits in `language`: the template and the page in that language
+/// (their `locales[language]` over their defaults), merged like `mergePage`.
+export function mergePageIn(template: TemplateDocument, values: ValuesDocument | null | undefined, language: string): { document: TemplateDocument; dropped: string[] } {
+  return mergePage(template.inLanguage(language), values ? values.inLanguage(language) : null)
+}
+
+/// The Konten tab's tree in `language` → the page's value set: its default texts as they were,
+/// and in `locales[language]` what differs from them (the template in that language with the
+/// page's default values). Nothing differs: the language is removed.
+export function splitPageIn(edited: TemplateDocument, template: TemplateDocument, values: ValuesDocument, language: string): ValuesDocument {
+  const set = values.values
+  const defaults = new ValuesDocument(values.schemaVersion, new ValueSet(set.screen, set.template, set.components))
+  const base = mergePage(template.inLanguage(language), defaults).document.template
+  const locales = withLocale(set.locales, language, propChanges(edited.template, base))
+  return new ValuesDocument(SPEC_VERSION, new ValueSet(set.screen, set.template, set.components, { language: set.language, locales }))
+}
+
+/// The Template tab's tree in `language` → the template: its default props as they were, and in
+/// `locales[language]` what differs from them. The structure must be the template's.
+export function splitTemplateIn(edited: TemplateDocument, template: TemplateDocument, language: string): TemplateDocument {
+  const t = template.template
+  const locales = withLocale(t.locales, language, propChanges(edited.template, t))
+  return new TemplateDocument(SPEC_VERSION, new TemplateSpec(t.key, t.version, t.root, { title: t.title, load: t.load, variants: t.variants, state: t.state, language: t.language, locales }))
+}
+
+/// The languages a template or a page has texts for besides its default (sorted).
+export function languagesOf(doc: TemplateDocument | ValuesDocument | null | undefined): string[] {
+  if (!doc) return []
+  const locales = doc instanceof TemplateDocument ? doc.template.locales : doc.values.locales
+  return Object.keys(locales).sort()
 }
 
 const PLACEHOLDER = /^\s*\[[^\[\]]+\]\s*$/

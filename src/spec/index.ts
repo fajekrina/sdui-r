@@ -3,7 +3,7 @@
 // gracefully); a different MAJOR is rejected.
 
 /// The spec version this engine writes and fully understands.
-export const SPEC_VERSION = '2.7'
+export const SPEC_VERSION = '2.8'
 
 /// The only accepted MAJOR.
 export const SUPPORTED_MAJOR = 2

@@ -1,0 +1,102 @@
+{
+  "about": "The language an app gets (spec 2.8). `wanted`: the app's languages, most wanted first (sent as Accept-Language); `available`: the document's default language and its further ones; `fallback`: the default. A tag matches exactly, then by its primary language; tags compare without letter case.",
+  "cases": [
+    {
+      "name": "exact match",
+      "wanted": [
+        "en-US"
+      ],
+      "available": [
+        "id",
+        "en-US"
+      ],
+      "fallback": "id",
+      "expected": "en-US"
+    },
+    {
+      "name": "primary language",
+      "wanted": [
+        "en-GB"
+      ],
+      "available": [
+        "id",
+        "en"
+      ],
+      "fallback": "id",
+      "expected": "en"
+    },
+    {
+      "name": "first wanted wins",
+      "wanted": [
+        "fr",
+        "en"
+      ],
+      "available": [
+        "id",
+        "en",
+        "fr"
+      ],
+      "fallback": "id",
+      "expected": "fr"
+    },
+    {
+      "name": "later wanted when the first is missing",
+      "wanted": [
+        "de",
+        "en"
+      ],
+      "available": [
+        "id",
+        "en"
+      ],
+      "fallback": "id",
+      "expected": "en"
+    },
+    {
+      "name": "nothing matches",
+      "wanted": [
+        "fr"
+      ],
+      "available": [
+        "id",
+        "en"
+      ],
+      "fallback": "id",
+      "expected": "id"
+    },
+    {
+      "name": "no wish",
+      "wanted": [],
+      "available": [
+        "id",
+        "en"
+      ],
+      "fallback": "id",
+      "expected": "id"
+    },
+    {
+      "name": "letter case does not matter",
+      "wanted": [
+        "EN-us"
+      ],
+      "available": [
+        "id",
+        "en-US"
+      ],
+      "fallback": "id",
+      "expected": "en-US"
+    },
+    {
+      "name": "a primary tag in another case",
+      "wanted": [
+        "EN"
+      ],
+      "available": [
+        "id",
+        "en"
+      ],
+      "fallback": "id",
+      "expected": "en"
+    }
+  ]
+}

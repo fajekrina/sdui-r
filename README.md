@@ -32,7 +32,14 @@ from components). Design notes: `DESAIN-SDUI-R.md` in the workspace.
 import { createEngine, PayloadSecurity } from '@fajekrina/sdui-r'
 import { templateScreenProvider, specManifestLoader, webCryptoEd25519 } from '@fajekrina/sdui-r/browser'
 
-const delivery = { basePath: '/api/client', merchantId: 'merchant_demo' }
+// your channel's path of each delivery operation: there is no default (placeholders as in the contract)
+const routes = {
+  screen: '/api/client/screens/{space}/{key}',
+  screenRelease: '/api/client/screens/{space}/{key}/v{sequence}',
+  template: '/api/client/templates/{space}/{key}/v{version}',
+  manifest: '/api/client/manifest/{space}'
+}
+const delivery = { routes, merchantId: 'merchant_demo' }   // a missing operation or placeholder throws here
 const engine = createEngine({
   security: PayloadSecurity.signed(await webCryptoEd25519(publicKey)),
   screenFactory: templateScreenProvider(delivery),   // value set → its template → one bundle
@@ -76,7 +83,7 @@ npm install @fajekrina/sdui-r
 | `@fajekrina/sdui-r` | engine: `createEngine`, `ScreenSource`, `ComponentFactory`, `ScreenFactory`, `ActionDispatcher`, `PayloadSecurity`, `SduiCache`, model, ports |
 | `@fajekrina/sdui-r/pwa` | `connectivity`, `onServiceWorkerUpdate` |
 | `@fajekrina/sdui-r/browser` | `specScreenProvider`, `specManifestLoader`, `fetchNetworkClient`, `webCryptoEd25519`, `indexedDbStore`, `aesGcmCipher`, `browserNavigator`, `windowViewport`, `browserPorts` |
-| `@fajekrina/sdui-r/bridge` | `nativeBridgePorts`, `detectHost`, `applyTheme`, `verifyBundleManifest` — see [HOST-BRIDGE.md](HOST-BRIDGE.md) |
+| `@fajekrina/sdui-r/bridge` | `nativeBridgePorts`, `detectHost`, `applyTheme`, `verifyBundleManifest` — see [docs/HOST-BRIDGE.md](docs/HOST-BRIDGE.md) |
 | `@fajekrina/sdui-r/react` · `/vue` | `<SduiScreen engine source />` |
 | `@fajekrina/sdui-r/vanilla` | `mount(el, { engine, source })` |
 | `@fajekrina/sdui-r/builder` · `/builder/react` · `/builder/vue` | `EditorDocument`, DSL, `DSLExport`, `mountStudio` / `<SduiBuilder />` |
@@ -90,8 +97,11 @@ import { ActionDispatcher, PayloadSecurity, SduiCache, createEngine, keyedVerifi
 import { MESSAGES_ID } from '@fajekrina/sdui-r/i18n'
 import { browserNavigator, fetchNetworkClient, indexedDbStore, specManifestLoader, specScreenProvider, webCryptoEd25519, windowViewport } from '@fajekrina/sdui-r/browser'
 
-// spec screens + version manifest: GET {basePath}/manifest/{mid}, GET {basePath}/screens/{mid}/{key}/v{seq}
-const delivery = { basePath: '/api/universal/v1/client', merchantId: 'merchant_demo' }
+// spec screens + version manifest at your channel's paths (routes.manifest, routes.screen, routes.screenRelease)
+const delivery = {
+  routes: { screen: '/api/v1/pages/{space}/{key}', screenRelease: '/api/v1/pages/{space}/{key}/v{sequence}', manifest: '/api/v1/manifests/{space}' },
+  merchantId: 'merchant_demo'
+}
 
 const engine = createEngine({
   screenFactory: specScreenProvider(delivery),
@@ -105,7 +115,7 @@ const engine = createEngine({
     navigator: browserNavigator({ navigate: (screen, params) => router.push({ name: screen, query: params }), links: { helpCenter: 'https://help.example.com' } })
   }),
   // required: none = reject all. keyId as the backend sends it in the envelope (universal-service:
-  // the first 16 hex chars of sha256(public key), listed by GET {basePath}/signing-keys)
+  // the first 16 hex chars of sha256(public key), listed by the delivery operation `signingKeys`)
   security: PayloadSecurity.signed(keyedVerifier({ [PAYLOAD_KEY_ID]: await webCryptoEd25519(EMBEDDED_PUBLIC_KEY) })),
   assetURL: (name) => `https://cdn.example.com/sdui/${name}.webp`,
   messages: MESSAGES_ID,
@@ -148,7 +158,7 @@ const engine = createEngine({
 })
 ```
 
-The host protocol, security rules and bundle distribution are in [HOST-BRIDGE.md](HOST-BRIDGE.md).
+The host protocol, security rules and bundle distribution are in [docs/HOST-BRIDGE.md](docs/HOST-BRIDGE.md).
 
 ## Auth: a BFF session or a bearer token
 

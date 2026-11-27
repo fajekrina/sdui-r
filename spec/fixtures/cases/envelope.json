@@ -1,0 +1,34 @@
+{
+  "about": "Signed envelopes (spec: { schemaVersion, alg, keyId, payload, signature }, canonical JSON, Ed25519 over the exact payload bytes). A TEST key only: never trust it. `sign` cases: signing `payload` with `privateKeyPkcs8` gives exactly `envelope` (Ed25519 is deterministic). `verify` cases: the signature over the payload checks against `publicKeyRaw` or not.",
+  "keyId": "test-key",
+  "privateKeyPkcs8": "MC4CAQAwBQYDK2VwBCIEILU0Ep/ub5lMlgCBbQOwwvNHoew3ayQ0la47TO6R5z8Z",
+  "publicKeyRaw": "+8YFKgWUdrIgsTEjiK147W4wxkwHzetMMMJdPk/1Rew=",
+  "sign": [
+    {
+      "name": "a value set",
+      "schemaVersion": "2.8",
+      "payload": "{\"schemaVersion\":\"2.8\",\"values\":{\"components\":{\"title\":{\"props\":{\"text\":\"Halo\"}}},\"screen\":\"promo\",\"template\":{\"key\":\"promo\",\"version\":1}}}",
+      "envelope": "{\"alg\":\"ed25519\",\"keyId\":\"test-key\",\"payload\":\"eyJzY2hlbWFWZXJzaW9uIjoiMi44IiwidmFsdWVzIjp7ImNvbXBvbmVudHMiOnsidGl0bGUiOnsicHJvcHMiOnsidGV4dCI6IkhhbG8ifX19LCJzY3JlZW4iOiJwcm9tbyIsInRlbXBsYXRlIjp7ImtleSI6InByb21vIiwidmVyc2lvbiI6MX19fQ==\",\"schemaVersion\":\"2.8\",\"signature\":\"TVMbJzIEzL6GspKa832n+4T4SWrNOVuy8/sdtAYrkRXKetQRVd1s5WkcH/6TvrJj9tGhkr0uVu4bfNSp0AQpDA==\"}"
+    }
+  ],
+  "verify": [
+    {
+      "name": "the signed payload",
+      "payload": "eyJzY2hlbWFWZXJzaW9uIjoiMi44IiwidmFsdWVzIjp7ImNvbXBvbmVudHMiOnsidGl0bGUiOnsicHJvcHMiOnsidGV4dCI6IkhhbG8ifX19LCJzY3JlZW4iOiJwcm9tbyIsInRlbXBsYXRlIjp7ImtleSI6InByb21vIiwidmVyc2lvbiI6MX19fQ==",
+      "signature": "TVMbJzIEzL6GspKa832n+4T4SWrNOVuy8/sdtAYrkRXKetQRVd1s5WkcH/6TvrJj9tGhkr0uVu4bfNSp0AQpDA==",
+      "valid": true
+    },
+    {
+      "name": "a changed payload",
+      "payload": "eyJzY2hlbWFWZXJzaW9uIjoiMi44IiwidmFsdWVzIjp7ImNvbXBvbmVudHMiOnsidGl0bGUiOnsicHJvcHMiOnsidGV4dCI6IkhvbGEifX19LCJzY3JlZW4iOiJwcm9tbyIsInRlbXBsYXRlIjp7ImtleSI6InByb21vIiwidmVyc2lvbiI6MX19fQ==",
+      "signature": "TVMbJzIEzL6GspKa832n+4T4SWrNOVuy8/sdtAYrkRXKetQRVd1s5WkcH/6TvrJj9tGhkr0uVu4bfNSp0AQpDA==",
+      "valid": false
+    },
+    {
+      "name": "a changed signature",
+      "payload": "eyJzY2hlbWFWZXJzaW9uIjoiMi44IiwidmFsdWVzIjp7ImNvbXBvbmVudHMiOnsidGl0bGUiOnsicHJvcHMiOnsidGV4dCI6IkhhbG8ifX19LCJzY3JlZW4iOiJwcm9tbyIsInRlbXBsYXRlIjp7ImtleSI6InByb21vIiwidmVyc2lvbiI6MX19fQ==",
+      "signature": "TFMbJzIEzL6GspKa832n+4T4SWrNOVuy8/sdtAYrkRXKetQRVd1s5WkcH/6TvrJj9tGhkr0uVu4bfNSp0AQpDA==",
+      "valid": false
+    }
+  ]
+}

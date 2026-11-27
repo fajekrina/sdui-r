@@ -124,34 +124,75 @@ export function universalScreenProvider(options: { baseUrl: string; merchantId: 
 
 // MARK: - Spec screen delivery
 
+/// Where each delivery operation is — the channel's paths, no default (same-origin path or
+/// absolute URL). Placeholders: `{space}` (the merchant id), `{key}`, `{sequence}` (a page
+/// release: the number of the manifest's `v<n>`), `{version}` (a template release). E.g.
+/// `screen: '/bff/sdui/screens/{space}/{key}'`, `screenRelease: '/bff/sdui/screens/{space}/{key}/v{sequence}'`.
+export interface DeliveryRoutes {
+  /// a page's live release: `{space}`, `{key}`
+  screen?: string
+  /// one page release (the manifest names it): `{space}`, `{key}`, `{sequence}`
+  screenRelease?: string
+  /// one template release: `{space}`, `{key}`, `{version}`
+  template?: string
+  /// a space's manifest: `{space}`
+  manifest?: string
+}
+
 export interface SpecDeliveryOptions {
-  /// root of the client API, e.g. `/sdui` or `/api/universal/v1/client` (same-origin path or absolute URL)
-  basePath: string
+  /// the channel's paths of the operations this loader calls (checked when it is made)
+  routes: DeliveryRoutes
   merchantId: string
   /// default `same-origin` (CDN or BFF on the app's origin); `include` is never used
   credentials?: 'omit' | 'same-origin'
   /// e.g. `() => ({ traceparent })` — joins the browser trace to the backend
   traceHeaders?: () => Record<string, string>
   fetchImpl?: typeof fetch
+  /// v2.8 — the languages the app wants, most wanted first: sent as `Accept-Language`, so
+  /// delivery answers each page in the first one it has (else the page's default)
+  languages?: () => readonly string[]
 }
 
-// a manifest version becomes ONE path segment: anything else fails closed
-const VERSION_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+/// `Accept-Language` for `languages` (most wanted first, falling q-values); undefined for none
+export function acceptLanguage(languages: readonly string[]): string | undefined {
+  const tags = languages.filter((l) => /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$/.test(l)).slice(0, 6)
+  if (tags.length === 0) return undefined
+  return tags.map((t, i) => (i === 0 ? t : `${t};q=${(1 - i / 10).toFixed(1)}`)).join(', ')
+}
 
-/// The screen factory for spec screens: every key resolves through
-/// `GET {basePath}/screens/{merchantId}/{key}/{version}` when the applied manifest names a
-/// version (immutable, CDN-cacheable forever), else `GET {basePath}/screens/{merchantId}/{key}`
-/// (latest; revalidated). Responses are passed to the engine as-is, so in `signed` mode
-/// they must be envelopes. 404 → `unknownScreen`.
+// a manifest version names a page release `v<n>`: anything else fails closed
+const RELEASE = /^v([1-9][0-9]{0,9})$/
+const NEEDS = { screen: ['space', 'key'], screenRelease: ['space', 'key', 'sequence'], template: ['space', 'key', 'version'], manifest: ['space'] } as const
+
+/// the path builder of one operation: the route must name exactly its placeholders
+function route(routes: DeliveryRoutes, op: keyof typeof NEEDS): (vars: Record<string, string | number>) => string {
+  const path = routes?.[op]
+  const needs: readonly string[] = NEEDS[op]
+  const names = typeof path === 'string' ? [...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!) : []
+  if (!path || needs.some((n) => !names.includes(n)) || names.some((n) => !needs.includes(n))) {
+    throw new TypeError(`routes.${op}: a path with ${needs.map((n) => `{${n}}`).join(', ')}`)
+  }
+  return (vars) => path.replace(/\{(\w+)\}/g, (_, n: string) => encodeURIComponent(String(vars[n])))
+}
+
+/// the page path: the release the manifest names, else the live one
+function pagePath(screen: ReturnType<typeof route>, release: ReturnType<typeof route>, space: string, key: string, version: string | undefined): string {
+  if (version === undefined) return screen({ space, key })
+  const m = RELEASE.exec(version)
+  if (!m) throw SduiError.schema(`manifest version "${version}" is not a page release v<n>`)
+  return release({ space, key, sequence: m[1]! })
+}
+
+/// The screen factory for spec screens: every key resolves through `routes.screenRelease`
+/// when the applied manifest names a release `v<n>` (immutable, CDN-cacheable forever), else
+/// `routes.screen` (latest; revalidated). Responses are passed to the engine as-is, so in
+/// `signed` mode they must be envelopes. 404 → `unknownScreen`.
 export function specScreenProvider(options: SpecDeliveryOptions): ScreenFactory {
   const get = deliveryGet(options)
-  const root = `/screens/${encodeURIComponent(options.merchantId)}`
+  const screen = route(options.routes, 'screen')
+  const release = route(options.routes, 'screenRelease')
   return new ScreenFactory().registerFallback(async (key, opts): Promise<ScreenProviderResult> => {
-    let path = `${root}/${encodeURIComponent(key)}`
-    if (opts.version !== undefined) {
-      if (!VERSION_SEGMENT.test(opts.version)) throw SduiError.schema(`manifest version "${opts.version}" is not a valid path segment`)
-      path += `/${opts.version}`
-    }
+    const path = pagePath(screen, release, options.merchantId, key, opts.version)
     // unversioned revalidation: If-None-Match → 304 keeps the cached screen
     const response = await get(path, opts.signal, opts.etag)
     if (response.status === 304) return { notModified: true }
@@ -161,25 +202,26 @@ export function specScreenProvider(options: SpecDeliveryOptions): ScreenFactory 
 }
 
 /// **sdui-r delivery** — the screen factory for template + value screens. For each key:
-/// 1. the value set: `GET {basePath}/screens/{merchantId}/{key}/{version}` (manifest version,
-///    immutable) or `GET {basePath}/screens/{merchantId}/{key}` (latest, `If-None-Match`);
-/// 2. the template release it names — one of the merchant's own templates (each merchant
-///    owns its templates): `GET {basePath}/templates/{merchantId}/{templateKey}/v{templateVersion}`
-///    (immutable; kept in memory, so a value-only change never downloads the template again);
+/// 1. the value set: `routes.screenRelease` (the manifest's release, immutable) or
+///    `routes.screen` (latest, `If-None-Match`);
+/// 2. the template release it names: `routes.template` (immutable; kept in memory, so a
+///    value-only change never downloads the template again);
 /// 3. both handed to the engine as one `{ template, values }` bundle — each part verified there.
 ///
 /// The template reference is read from the (not yet verified) value set only to build a
 /// URL; the engine rejects the bundle if the verified value set names another template.
 export function templateScreenProvider(options: SpecDeliveryOptions & { templateCacheSize?: number }): ScreenFactory {
   const get = deliveryGet(options)
-  const root = `/screens/${encodeURIComponent(options.merchantId)}`
+  const screen = route(options.routes, 'screen')
+  const release = route(options.routes, 'screenRelease')
+  const templatePath = route(options.routes, 'template')
   const templates = new Map<string, string>()
   const limit = Math.max(1, options.templateCacheSize ?? 32)
   const template = async (key: string, version: number, signal?: AbortSignal): Promise<string> => {
     const id = `${key}/v${version}`
     const hit = templates.get(id)
     if (hit !== undefined) { templates.delete(id); templates.set(id, hit); return hit }   // LRU touch
-    const response = await get(`/templates/${encodeURIComponent(options.merchantId)}/${id}`, signal)
+    const response = await get(templatePath({ space: options.merchantId, key, version }), signal)
     if (response.status === 404) throw SduiError.unknownScreen(`template ${id}`)
     const text = utf8String(response.bytes)
     templates.set(id, text)
@@ -187,11 +229,7 @@ export function templateScreenProvider(options: SpecDeliveryOptions & { template
     return text
   }
   return new ScreenFactory().registerFallback(async (key, opts): Promise<ScreenProviderResult> => {
-    let path = `${root}/${encodeURIComponent(key)}`
-    if (opts.version !== undefined) {
-      if (!VERSION_SEGMENT.test(opts.version)) throw SduiError.schema(`manifest version "${opts.version}" is not a valid path segment`)
-      path += `/${opts.version}`
-    }
+    const path = pagePath(screen, release, options.merchantId, key, opts.version)
     const response = await get(path, opts.signal, opts.etag)
     if (response.status === 304) return { notModified: true }
     if (response.status === 404) throw SduiError.unknownScreen(key)
@@ -221,11 +259,11 @@ function templateRefOf(valuesText: string): { key: string; version: number } {
   throw SduiError.decode('value set without a valid template reference')
 }
 
-/// The manifest loader for `createEngine({ manifestLoader })`: `GET {basePath}/manifest/{merchantId}`.
+/// The manifest loader for `createEngine({ manifestLoader })`: `GET routes.manifest`.
 /// The engine verifies the (signed) manifest and rejects an older `sequence`.
 export function specManifestLoader(options: SpecDeliveryOptions): () => Promise<Bytes> {
   const get = deliveryGet(options)
-  const path = `/manifest/${encodeURIComponent(options.merchantId)}`
+  const path = route(options.routes, 'manifest')({ space: options.merchantId })
   return async () => {
     const response = await get(path)
     if (response.status === 404) throw httpError(404, response.bytes)
@@ -234,15 +272,16 @@ export function specManifestLoader(options: SpecDeliveryOptions): () => Promise<
 }
 
 function deliveryGet(options: SpecDeliveryOptions) {
-  const base = options.basePath.replace(/\/$/, '')
   const doFetch = options.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init))
   const credentials = checkCredentials(options.credentials ?? 'same-origin')
   return async (path: string, signal?: AbortSignal, etag?: string): Promise<{ status: number; bytes: Bytes; etag?: string }> => {
     const headers: Record<string, string> = { Accept: 'application/json', ...(options.traceHeaders?.() ?? {}) }
     if (etag) headers['If-None-Match'] = etag
+    const language = acceptLanguage(options.languages?.() ?? [])
+    if (language) headers['Accept-Language'] = language
     let response: Response
     try {
-      response = await doFetch(`${base}${path}`, { headers, credentials, signal })
+      response = await doFetch(path, { headers, credentials, signal })
     } catch {
       throw SduiError.network(null)
     }

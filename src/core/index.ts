@@ -18,6 +18,7 @@ export {
   TemplateSpec, TemplateDocument, ValueSet, ValuesDocument, compose, isScreenBundle, bundleBytes,
   type TemplateRef, type ComponentValue, type ScreenBundle
 } from './template'
+export { pickLanguage, isLanguage, applyNodeLocale, type Locales } from './locales'
 export { SduiBounds } from './bounds'
 export { SchemaValidator } from './validator'
 export { TokenResolver, tokenKeys, resolveValue } from './token'

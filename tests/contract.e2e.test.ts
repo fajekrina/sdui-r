@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { specManifestLoader, specScreenProvider, webCryptoEd25519 } from '../src/browser'
 import { MemoryCacheStore, PayloadSecurity, ScreenSource, SduiCache, createEngine, keyedVerifier } from '../src/core'
-import { ROOT } from './helpers'
+import { ROOT, routesAt } from './helpers'
 
 const BASE = process.env.SDUI_E2E_BASE_URL?.replace(/\/$/, '')
 const MERCHANT = process.env.SDUI_E2E_MERCHANT ?? 'merchant_demo'
@@ -19,7 +19,7 @@ const json = async (res: Response) => {
 }
 
 describe.skipIf(!BASE)('contract: @fajekrina/sdui-r ⇄ universal-service (signed)', () => {
-  const delivery = () => ({ basePath: `${BASE}/client`, merchantId: MERCHANT, credentials: 'omit' as const })
+  const delivery = () => ({ routes: routesAt(`${BASE}/client`), merchantId: MERCHANT, credentials: 'omit' as const })
 
   async function engineWith(fetchImpl: typeof fetch = fetch) {
     const keys = (await json(await fetch(`${BASE}/client/signing-keys`))).keys as Array<{ keyId: string; publicKey: string; status: string }>

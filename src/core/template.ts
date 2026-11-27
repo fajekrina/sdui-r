@@ -9,6 +9,7 @@ import { chartSource } from './components/chart'
 import { BUILDER_NOTE_PROP } from '../spec'
 import { ScreenSpec, type LoadRequest, type ScreenState, type ScreenVariants, parseJSON } from './payload'
 import type { BytesLike } from './bytes'
+import { applyNodeLocale, decodeLocales, isLanguage, localesJSON, type Locales } from './locales'
 
 const asObject = (raw: unknown, path: string): Record<string, unknown> => {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw SduiError.decode(`${path}: expected an object`)
@@ -38,17 +39,34 @@ export class TemplateSpec {
   readonly variants: ScreenVariants
   /// v2.3 — the declared screen state
   readonly state: ScreenState
+  /// v2.8 — the language of the template's texts (undefined: the service's default)
+  readonly language?: string
+  /// v2.8 — per language, the props that differ from `language`
+  readonly locales: Locales
 
   constructor(
     readonly key: string,
     readonly version: number,
     readonly root: SduiNode,
-    extra: { title?: string; load?: LoadRequest[]; variants?: ScreenVariants; state?: ScreenState } = {}
+    extra: { title?: string; load?: LoadRequest[]; variants?: ScreenVariants; state?: ScreenState; language?: string; locales?: Locales } = {}
   ) {
     if (extra.title !== undefined) this.title = extra.title
     this.load = extra.load ?? []
     this.variants = extra.variants ?? {}
     this.state = extra.state ?? {}
+    if (extra.language !== undefined) this.language = extra.language
+    this.locales = extra.locales ?? {}
+  }
+
+  /// v2.8 — the template in `language`: its `locales[language]` merged over the props (every
+  /// tree), without `locales`. A language it has no texts for: the default texts.
+  inLanguage(language: string): TemplateSpec {
+    const overrides = this.locales[language]?.components
+    if (overrides === undefined) return new TemplateSpec(this.key, this.version, this.root, { title: this.title, load: this.load, variants: this.variants, state: this.state, language: this.language })
+    const variants: ScreenVariants = {}
+    if (this.variants.compact) variants.compact = applyNodeLocale(this.variants.compact, overrides)
+    if (this.variants.wide) variants.wide = applyNodeLocale(this.variants.wide, overrides)
+    return new TemplateSpec(this.key, this.version, applyNodeLocale(this.root, overrides), { title: this.title, load: this.load, variants, state: this.state, language })
   }
 
   get ref(): TemplateRef { return { key: this.key, version: this.version } }
@@ -59,7 +77,11 @@ export class TemplateSpec {
     if (o.title != null && typeof o.title !== 'string') throw SduiError.decode(`${path}.title: expected a string`)
     // load / state / variants / root decode exactly like a screen
     const shape = ScreenSpec.decode({ key: o.key, root: o.root, load: o.load, variants: o.variants, state: o.state }, path)
-    return new TemplateSpec(shape.key, version, shape.root, { title: (o.title as string | null) ?? undefined, load: shape.load, variants: shape.variants, state: shape.state })
+    if (o.language != null && !isLanguage(o.language)) throw SduiError.decode(`${path}.language: not a language tag (id, en, en-US)`)
+    return new TemplateSpec(shape.key, version, shape.root, {
+      title: (o.title as string | null) ?? undefined, load: shape.load, variants: shape.variants, state: shape.state,
+      language: (o.language as string | null) ?? undefined, locales: decodeLocales(o.locales, `${path}.locales`)
+    })
   }
 
   toJSON(): Record<string, unknown> {
@@ -67,7 +89,11 @@ export class TemplateSpec {
     if (this.title !== undefined) out.title = this.title
     const shape = new ScreenSpec(this.key, this.root, { load: this.load, variants: this.variants, state: this.state }).toJSON()
     delete shape.key
-    return { ...out, ...shape }
+    const tail: Record<string, unknown> = {}
+    if (this.language !== undefined) tail.language = this.language
+    const locales = localesJSON(this.locales)
+    if (locales !== undefined) tail.locales = locales
+    return { ...out, ...shape, ...tail }
   }
 
   /// Every node id in `root` and the variants.
@@ -93,6 +119,9 @@ export class TemplateDocument {
 
   static fromJSON(bytes: BytesLike): TemplateDocument { return TemplateDocument.decode(parseJSON(bytes)) }
 
+  /// v2.8 — the document in `language` (see `TemplateSpec.inLanguage`)
+  inLanguage(language: string): TemplateDocument { return new TemplateDocument(this.schemaVersion, this.template.inLanguage(language)) }
+
   toJSON() { return { schemaVersion: this.schemaVersion, template: this.template.toJSON() } }
 }
 
@@ -106,11 +135,37 @@ export interface ComponentValue {
 
 /// The content of one merchant screen, for one template release.
 export class ValueSet {
+  /// v2.8 — the language of the page's texts (undefined: the service's default)
+  readonly language?: string
+  /// v2.8 — per language, the props that differ from `language`
+  readonly locales: Locales
+
   constructor(
     readonly screen: string,
     readonly template: TemplateRef,
-    readonly components: Readonly<Record<string, ComponentValue>> = {}
-  ) {}
+    readonly components: Readonly<Record<string, ComponentValue>> = {},
+    extra: { language?: string; locales?: Locales } = {}
+  ) {
+    if (extra.language !== undefined) this.language = extra.language
+    this.locales = extra.locales ?? {}
+  }
+
+  /// v2.8 — the page in `language`: its `locales[language]` merged over each component's props
+  /// (shallow), without `locales`. A language it has no texts for: the default texts.
+  inLanguage(language: string): ValueSet {
+    const overrides = this.locales[language]?.components
+    if (overrides === undefined) return new ValueSet(this.screen, this.template, this.components, { language: this.language })
+    const components: Record<string, ComponentValue> = {}
+    for (const id of new Set([...Object.keys(this.components), ...Object.keys(overrides)])) {
+      const base = this.components[id] ?? {}
+      const props = { ...(base.props ?? {}), ...(overrides[id]?.props ?? {}) }
+      const value: ComponentValue = {}
+      if (Object.keys(props).length > 0) value.props = props
+      if (base.action) value.action = base.action
+      components[id] = value
+    }
+    return new ValueSet(this.screen, this.template, components, { language })
+  }
 
   static decode(raw: unknown, path = 'values'): ValueSet {
     const o = asObject(raw, path)
@@ -126,7 +181,10 @@ export class ValueSet {
         components[id] = value
       }
     }
-    return new ValueSet(requireString(o, 'screen', path), ref, components)
+    if (o.language != null && !isLanguage(o.language)) throw SduiError.decode(`${path}.language: not a language tag (id, en, en-US)`)
+    return new ValueSet(requireString(o, 'screen', path), ref, components, {
+      language: (o.language as string | null) ?? undefined, locales: decodeLocales(o.locales, `${path}.locales`)
+    })
   }
 
   toJSON(): Record<string, unknown> {
@@ -138,7 +196,11 @@ export class ValueSet {
       if (v.action) out.action = v.action.toJSON()
       components[id] = out
     }
-    return { screen: this.screen, template: { key: this.template.key, version: this.template.version }, components }
+    const out: Record<string, unknown> = { screen: this.screen, template: { key: this.template.key, version: this.template.version }, components }
+    if (this.language !== undefined) out.language = this.language
+    const locales = localesJSON(this.locales)
+    if (locales !== undefined) out.locales = locales
+    return out
   }
 }
 
@@ -153,6 +215,9 @@ export class ValuesDocument {
   }
 
   static fromJSON(bytes: BytesLike): ValuesDocument { return ValuesDocument.decode(parseJSON(bytes)) }
+
+  /// v2.8 — the document in `language` (see `ValueSet.inLanguage`)
+  inLanguage(language: string): ValuesDocument { return new ValuesDocument(this.schemaVersion, this.values.inLanguage(language)) }
 
   toJSON() { return { schemaVersion: this.schemaVersion, values: this.values.toJSON() } }
 }

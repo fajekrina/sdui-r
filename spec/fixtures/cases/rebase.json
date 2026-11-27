@@ -1,0 +1,153 @@
+{
+  "about": "Carrying a page's values over to another template release (one Terbitkan): keep only the template's component ids, and of each the props a value set of the document's version may set (2.6+: any prop but `builderNote`; below: the content props of spec/content.json). `dropped` lists what went, as `id` or `id.prop`, in document order. Runner: the contract.",
+  "template": {
+    "schemaVersion": "2.8",
+    "template": {
+      "key": "promo",
+      "version": 2,
+      "title": "Promo",
+      "root": {
+        "type": "vstack",
+        "id": "root",
+        "order": 0,
+        "children": [
+          {
+            "type": "text",
+            "id": "title",
+            "order": 0,
+            "props": {
+              "value": "Judul"
+            }
+          },
+          {
+            "type": "button",
+            "id": "cta",
+            "order": 1,
+            "props": {
+              "title": "Lihat"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "nothing to drop",
+      "schemaVersion": "2.8",
+      "components": {
+        "title": {
+          "props": {
+            "value": "Halo"
+          }
+        }
+      },
+      "expected": {
+        "title": {
+          "props": {
+            "value": "Halo"
+          }
+        }
+      },
+      "dropped": []
+    },
+    {
+      "name": "a component the release no longer has",
+      "schemaVersion": "2.8",
+      "components": {
+        "title": {
+          "props": {
+            "value": "Halo"
+          }
+        },
+        "banner": {
+          "props": {
+            "value": "x"
+          }
+        }
+      },
+      "expected": {
+        "title": {
+          "props": {
+            "value": "Halo"
+          }
+        }
+      },
+      "dropped": [
+        "banner"
+      ]
+    },
+    {
+      "name": "the builder note is the template's",
+      "schemaVersion": "2.8",
+      "components": {
+        "cta": {
+          "props": {
+            "title": "Beli",
+            "builderNote": "x"
+          }
+        }
+      },
+      "expected": {
+        "cta": {
+          "props": {
+            "title": "Beli"
+          }
+        }
+      },
+      "dropped": [
+        "cta.builderNote"
+      ]
+    },
+    {
+      "name": "from 2.6 a style prop may be set",
+      "schemaVersion": "2.6",
+      "components": {
+        "title": {
+          "props": {
+            "value": "Halo",
+            "color": "#112233"
+          }
+        }
+      },
+      "expected": {
+        "title": {
+          "props": {
+            "value": "Halo",
+            "color": "#112233"
+          }
+        }
+      },
+      "dropped": []
+    },
+    {
+      "name": "below 2.6 only content props",
+      "schemaVersion": "2.5",
+      "components": {
+        "title": {
+          "props": {
+            "value": "Halo",
+            "color": "#112233"
+          }
+        }
+      },
+      "expected": {
+        "title": {
+          "props": {
+            "value": "Halo"
+          }
+        }
+      },
+      "dropped": [
+        "title.color"
+      ]
+    },
+    {
+      "name": "no components yet",
+      "schemaVersion": "2.8",
+      "components": null,
+      "expected": {},
+      "dropped": []
+    }
+  ]
+}

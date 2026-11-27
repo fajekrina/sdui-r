@@ -1,0 +1,191 @@
+{
+  "about": "Which page release an app gets (X-Sdui-Client: <platform>/<version>[; spec=<v>]). A native app (android, ios, mpaas) gets a release only when its version is at least the minimum recorded for its platform on that release's template release (`minimum`; a platform left out: no version carries it). A browser or an unknown client gets the live release. Otherwise `fallback`: `no-content` → nothing (204); `previous-release` → the newest of `older` (newest first) the app carries, else nothing. `expected`: the release's name, or null for nothing. Runner: the contract (the client does not choose).",
+  "cases": [
+    {
+      "name": "a browser gets the live release",
+      "client": null,
+      "fallback": "no-content",
+      "live": {
+        "name": "v3",
+        "minimum": {}
+      },
+      "older": [],
+      "expected": "v3"
+    },
+    {
+      "name": "an unreadable header is a browser",
+      "client": "web",
+      "fallback": "no-content",
+      "live": {
+        "name": "v3",
+        "minimum": {}
+      },
+      "older": [],
+      "expected": "v3"
+    },
+    {
+      "name": "a native app new enough",
+      "client": "android/5.4.0",
+      "fallback": "no-content",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "5.4.0"
+        }
+      },
+      "older": [],
+      "expected": "v3"
+    },
+    {
+      "name": "versions compare as numbers",
+      "client": "android/5.10.0",
+      "fallback": "no-content",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "5.9.1"
+        }
+      },
+      "older": [],
+      "expected": "v3"
+    },
+    {
+      "name": "a short version is padded",
+      "client": "ios/5.4",
+      "fallback": "no-content",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "ios": "5.4.0"
+        }
+      },
+      "older": [],
+      "expected": "v3"
+    },
+    {
+      "name": "too old, no content",
+      "client": "android/5.3.9",
+      "fallback": "no-content",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "5.4.0"
+        }
+      },
+      "older": [
+        {
+          "name": "v2",
+          "minimum": {
+            "android": "5.0.0"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "too old, the previous release it carries",
+      "client": "android/5.3.9",
+      "fallback": "previous-release",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "5.4.0"
+        }
+      },
+      "older": [
+        {
+          "name": "v2",
+          "minimum": {
+            "android": "5.3.0"
+          }
+        },
+        {
+          "name": "v1",
+          "minimum": {
+            "android": "5.0.0"
+          }
+        }
+      ],
+      "expected": "v2"
+    },
+    {
+      "name": "the newest older release it carries, not the first",
+      "client": "android/5.1.0",
+      "fallback": "previous-release",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "5.4.0"
+        }
+      },
+      "older": [
+        {
+          "name": "v2",
+          "minimum": {
+            "android": "5.3.0"
+          }
+        },
+        {
+          "name": "v1",
+          "minimum": {
+            "android": "5.0.0"
+          }
+        }
+      ],
+      "expected": "v1"
+    },
+    {
+      "name": "no older release it carries",
+      "client": "android/4.0.0",
+      "fallback": "previous-release",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "5.4.0"
+        }
+      },
+      "older": [
+        {
+          "name": "v2",
+          "minimum": {
+            "android": "5.0.0"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "no version of the platform carries it",
+      "client": "ios/9.0.0",
+      "fallback": "no-content",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "5.4.0"
+        }
+      },
+      "older": [],
+      "expected": null
+    },
+    {
+      "name": "another platform's minimum does not count",
+      "client": "mpaas/1.0.0",
+      "fallback": "previous-release",
+      "live": {
+        "name": "v3",
+        "minimum": {
+          "android": "1.0.0"
+        }
+      },
+      "older": [
+        {
+          "name": "v2",
+          "minimum": {
+            "mpaas": "1.0.0"
+          }
+        }
+      ],
+      "expected": "v2"
+    }
+  ]
+}
