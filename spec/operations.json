@@ -1,0 +1,295 @@
+{
+  "about": "The operations of the SDUI APIs, without paths: every channel maps each operation it serves to a path of its own (a route map) and gives the same map to its apps, its services and their conformance tests. A path carries exactly the operation's placeholders, each once: {space} a page space, {key} a page or template key, {sequence} a page release (the number of a manifest's v<n>), {version} a template release, {id} a picture, {name} a request name. The web client calls screen, screenRelease, template and manifest.",
+  "operations": {
+    "screen": {
+      "api": "delivery",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "key"
+      ]
+    },
+    "screenRelease": {
+      "api": "delivery",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "key",
+        "sequence"
+      ]
+    },
+    "template": {
+      "api": "delivery",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "key",
+        "version"
+      ]
+    },
+    "manifest": {
+      "api": "delivery",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space"
+      ]
+    },
+    "spaces": {
+      "api": "delivery",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": []
+    },
+    "asset": {
+      "api": "delivery",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "id"
+      ]
+    },
+    "signingKeys": {
+      "api": "delivery",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": []
+    },
+    "templateList": {
+      "api": "template-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": []
+    },
+    "templateGet": {
+      "api": "template-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "key"
+      ]
+    },
+    "templateDraft": {
+      "api": "template-authoring",
+      "methods": [
+        "PUT"
+      ],
+      "placeholders": [
+        "key"
+      ]
+    },
+    "templatePublish": {
+      "api": "template-authoring",
+      "methods": [
+        "POST"
+      ],
+      "placeholders": [
+        "key"
+      ]
+    },
+    "templateDeprecate": {
+      "api": "template-authoring",
+      "methods": [
+        "PUT"
+      ],
+      "placeholders": [
+        "key"
+      ]
+    },
+    "templateRestore": {
+      "api": "template-authoring",
+      "methods": [
+        "DELETE"
+      ],
+      "placeholders": [
+        "key"
+      ]
+    },
+    "templateSupport": {
+      "api": "template-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "key",
+        "version"
+      ]
+    },
+    "templateSupportSet": {
+      "api": "template-authoring",
+      "methods": [
+        "PUT"
+      ],
+      "placeholders": [
+        "key",
+        "version"
+      ]
+    },
+    "templateCatalog": {
+      "api": "template-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space"
+      ]
+    },
+    "templateStatus": {
+      "api": "template-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "key"
+      ]
+    },
+    "templateReleased": {
+      "api": "template-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "key",
+        "version"
+      ]
+    },
+    "templateDraftOf": {
+      "api": "template-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "key"
+      ]
+    },
+    "spaceList": {
+      "api": "page-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": []
+    },
+    "spaceCreate": {
+      "api": "page-authoring",
+      "methods": [
+        "POST"
+      ],
+      "placeholders": []
+    },
+    "pageList": {
+      "api": "page-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": []
+    },
+    "screenList": {
+      "api": "page-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space"
+      ]
+    },
+    "screenGet": {
+      "api": "page-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "key"
+      ]
+    },
+    "screenDraft": {
+      "api": "page-authoring",
+      "methods": [
+        "PUT"
+      ],
+      "placeholders": [
+        "space",
+        "key"
+      ]
+    },
+    "screenPublish": {
+      "api": "page-authoring",
+      "methods": [
+        "POST"
+      ],
+      "placeholders": [
+        "space",
+        "key"
+      ]
+    },
+    "manifestGet": {
+      "api": "page-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space"
+      ]
+    },
+    "assetCreate": {
+      "api": "page-authoring",
+      "methods": [
+        "POST"
+      ],
+      "placeholders": [
+        "space"
+      ]
+    },
+    "assetList": {
+      "api": "page-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space"
+      ]
+    },
+    "assetContent": {
+      "api": "page-authoring",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": [
+        "space",
+        "id"
+      ]
+    },
+    "actionNames": {
+      "api": "action",
+      "methods": [
+        "GET"
+      ],
+      "placeholders": []
+    },
+    "action": {
+      "api": "action",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "placeholders": [
+        "name"
+      ]
+    }
+  }
+}

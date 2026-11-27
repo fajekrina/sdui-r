@@ -25,6 +25,11 @@ versi mengikuti Semantic Versioning (0.x: breaking change boleh di minor dengan 
 - `EN-us` sekarang cocok dengan `en-US`, sama seperti backend (`SduiLocales.pick`). Perbedaan ini ditemukan oleh kasus
   bersama yang baru.
 
+### Ditambah: `spec/operations.json`
+
+- Daftar 32 operasi API SDUI (nama, method, placeholder), tanpa path. Contract (`SduiOperation`) dan client (loader
+  delivery) diperiksa terhadap file ini, jadi tidak ada lagi tes yang membaca kode sumber repo lain.
+
 ### Ditambah: kasus uji bersama `spec/fixtures/cases/`
 
 - `languages.json`, `envelope.json` (kunci uji, envelope golden), `releases.json`, `rebase.json`: aturan yang harus

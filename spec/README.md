@@ -448,6 +448,9 @@ template release) run in the contract. The key in `envelope.json` is a test key:
 
 ## Operations (no paths)
 
+`operations.json` lists every operation of the SDUI APIs (32: delivery, template and page authoring,
+actions) with its methods and placeholders; foundation-sdui-contract's `SduiOperation` must equal it
+(`RouteMapTest`), and the client's delivery loaders must use its placeholders (`tests/shared-cases.test.ts`).
 The spec names delivery operations, not URLs: `screen` (`{space}`, `{key}`), `screenRelease`
 (`{space}`, `{key}`, `{sequence}` — the number of a manifest's `v<n>`), `template` (`{space}`,
 `{key}`, `{version}`), `manifest` (`{space}`). Every channel maps them to paths of its own and

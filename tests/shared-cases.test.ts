@@ -33,3 +33,20 @@ describe('shared cases', () => {
     }
   })
 })
+
+describe('operations (spec/operations.json)', () => {
+  it('the client calls the delivery operations of the spec with their placeholders', () => {
+    const spec = JSON.parse(readFileSync('spec/operations.json', 'utf8')).operations as Record<string, { api: string; methods: string[]; placeholders: string[] }>
+    // browser/index.ts: `const NEEDS = { screen: ['space', 'key'], … } as const`
+    const source = readFileSync('src/browser/index.ts', 'utf8')
+    const needs = /const NEEDS = \{(.*?)\} as const/.exec(source)![1]!
+    const entries = [...needs.matchAll(/(\w+): \[([^\]]*)\]/g)].map((m) => [m[1]!, m[2]!.split(',').map((s) => s.trim().replace(/'/g, ''))] as const)
+    expect(entries.length).toBe(4)
+    for (const [op, placeholders] of entries) {
+      expect(spec[op], op).toBeDefined()
+      expect(spec[op]!.api, op).toBe('delivery')
+      expect(spec[op]!.methods, op).toEqual(['GET'])
+      expect(placeholders, op).toEqual(spec[op]!.placeholders)
+    }
+  })
+})
